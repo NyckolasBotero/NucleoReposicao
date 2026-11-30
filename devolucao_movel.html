@@ -65,7 +65,7 @@ video{width:100%;border-radius:16px;background:#000;max-height:50dvh}
 "use strict";
 const API = "https://script.google.com/macros/s/AKfycbxN4AKCD3t0yre9iwiXPrEGa_kfLiH4VopEbtglv2Wsb6AKbEabjG2CsZTdLCClXpZc9A/exec";
 const SHEET = "1KCLXuzpf6j4yvd6e5ALcthyW483TOMk5rzJ7XJaLmhQ";
-const AUTH = "nucleo_auth_v1", CACHE = "dm_8022_v1", SESSAO = "dm_sessao_v1";
+const AUTH = "nucleo_auth_v1", CACHE = "dm_8022_v2", SESSAO = "dm_sessao_v1";
 const ORIGENS = ["GAIOLA ADEGA", "GAIOLA EXPEDIÇÃO", "DEVOLUÇÃO EXTERNA", "SEM SALDO"];
 const $ = (s, e) => (e || document).querySelector(s);
 const h = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -110,11 +110,11 @@ async function baixar8022() {
       const txt = await r.text(); if (/^\s*</.test(txt)) throw new Error("planilha não compartilhada");
       let ln = csv(txt); if (ln.length > 1 && ln[0].every(x => /^\s*[A-Z]{0,2}\s*$/.test(x))) ln = ln.slice(1);
       const cab = ln[0].map(norm), col = n => cab.indexOf(n);
-      const k = { cod: col("CODPROD"), desc: col("DESCRICAO"), a1: col("CODAUXILIAR"), a2: col("CODAUXILIAR2"), rua: col("RUA"), pr: col("PREDIO"), nv: col("NIVEL"), ap: col("APTO"), pul: col("PULMAO") };
+      const k = { cod: col("CODPROD"), desc: col("DESCRICAO"), a1: col("CODAUXILIAR"), a2: col("CODAUXILIAR2"), rua: col("RUA"), pr: col("PREDIO"), nv: col("NIVEL"), ap: col("APTO"), pul: col("PULMAO"), ce: col("CODENDERECO") };
       if (k.cod < 0 || k.rua < 0 || k.nv < 0) throw new Error("colunas da 8022 não conferem");
       const rows = [];
       for (let i = 1; i < ln.length; i++) { const l = ln[i]; if (String(l[k.nv]).trim() !== "1" || !String(l[k.cod]).trim()) continue;
-        rows.push([l[k.cod].trim(), (l[k.desc] || "").trim(), (l[k.a1] || "").trim(), k.a2 >= 0 ? (l[k.a2] || "").trim() : "", (l[k.rua] || "").trim(), (l[k.pr] || "").trim(), "1", (l[k.ap] || "").trim(), k.pul >= 0 ? (l[k.pul] || "").trim() : ""]); }
+        rows.push([l[k.cod].trim(), (l[k.desc] || "").trim(), (l[k.a1] || "").trim(), k.a2 >= 0 ? (l[k.a2] || "").trim() : "", (l[k.rua] || "").trim(), (l[k.pr] || "").trim(), "1", (l[k.ap] || "").trim(), k.pul >= 0 ? (l[k.pul] || "").trim() : "", k.ce >= 0 ? (l[k.ce] || "").trim() : ""]); }
       if (!rows.length) throw new Error("8022 sem endereços de nível 1");
       const base = { t: Date.now(), rows };
       try { localStorage.setItem(CACHE, JSON.stringify(base)); } catch (e) {}
@@ -140,6 +140,7 @@ async function carregarBase(forcar) {
   }
   return { ok: true };
 }
+const chaveEnd = s => String(s == null ? "" : s).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^0+/, "");
 const quando = t => { const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 /* ---------------- rota ---------------- */
@@ -148,7 +149,7 @@ const cmp = (a, b) => { const x = num(a), y = num(b); if (x !== null && y !== nu
 function resolver(cod) {
   const k = sem0(cod), cp = idx.porProd.has(k) ? k : idx.porAux.get(k); if (!cp) return null;
   const rs = idx.porProd.get(cp), r = rs.find(x => !/^(S|SIM|1|TRUE|Y)$/i.test(x[8])) || rs[0];
-  return { cod: r[0], desc: r[1], rua: r[4], predio: r[5], nivel: r[6], apto: r[7], end: [r[4], r[5], r[6], r[7]].join("-"), st: 0 };
+  return { cod: r[0], desc: r[1], rua: r[4], predio: r[5], nivel: r[6], apto: r[7], end: [r[4], r[5], r[6], r[7]].join("-"), ce: r[9] || "", st: 0, vf: 0 };
 }
 function ordenar(lista, ordem, serp) {
   const dir = ordem === "desc" ? -1 : 1, ruas = Array.from(new Set(lista.map(v => v.rua))).sort((a, b) => dir * cmp(a, b)), pos = new Map(ruas.map((r, i) => [r, i]));
@@ -173,7 +174,7 @@ async function enviar(fin) {
   if (!S.id || !S.itens.length || !temPermissao()) return;
   try {
     const r = await api({ acao: "lanc_devolucao_salvar", id: S.id, origem: S.cfg.origem, motivo: S.cfg.motivo, ordem: S.cfg.ordem, serpentina: S.cfg.serp, inicio: S.inicio, finalizada: !!fin,
-      itens: S.itens.map(v => ({ c: v.cod, e: v.end, s: v.st ? 1 : 0 })) });
+      itens: S.itens.map(v => ({ c: v.cod, e: v.end, s: v.st ? 1 : 0, k: v.ce || "", f: v.vf || 0 })) });
     if (r && r.ok) { sujo = false; estadoNuvem = "✔ histórico salvo"; } else estadoNuvem = "⚠ " + ((r && r.erro) || "não salvou");
   } catch (e) { estadoNuvem = "⚠ sem conexão — salvo no aparelho"; }
   const el = $("#nuvem"); if (el) el.textContent = estadoNuvem;
@@ -244,7 +245,7 @@ function telaConfig() {
     if (!c.origem) return alert("Escolha o local de onde vem a devolução.");
     if (!c.motivo.trim()) return alert("Informe o motivo da devolução.");
     if (!S.itens.length) return alert("Bipe ao menos um produto.");
-    S.itens = ordenar(S.itens, c.ordem, c.serp).map(v => Object.assign(v, { st: 0 })); S.i = 0; S.fim = false;
+    S.itens = ordenar(S.itens, c.ordem, c.serp).map(v => Object.assign(v, { st: 0, vf: 0 })); S.i = 0; S.fim = false;
     S.id = "D" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); S.inicio = new Date().toTimeString().slice(0, 8); S.cfg.motivo = c.motivo.trim();
     agendarSalvar(false); telaRota();
   };
@@ -286,24 +287,41 @@ function telaRota() {
     <div class="row" style="align-items:center"><div><b>${dev}/${n}</b> devolvidos · <span class="mt">${h(S.cfg.origem)}</span></div><button class="btn sec" id="lst" style="padding:8px">Listagem</button><button class="btn sec" id="reo" style="padding:8px">Reordenar</button></div>
     <div class="bar"><i style="width:${n ? dev / n * 100 : 0}%"></i></div>
     <div class="stage" id="stg"><div class="etq ${v.st ? "done" : ""}" id="etq"><div class="top"><span>ROTA ${S.i + 1}/${n}</span><span>Rua ${h(v.rua)}</span></div>
-      <div class="end">${h(v.end)}</div><div><div class="cod">${h(v.cod)}</div><div class="desc">${h(v.desc)}</div></div>${v.st ? `<span class="tag ok badge">✔ devolvido</span>` : ""}</div></div>
+      <div class="end">${h(v.end)}</div><div><div class="cod">${h(v.cod)}</div><div class="desc">${h(v.desc)}</div><div class="mt" style="margin-top:6px">Endereço: <b>${v.ce ? h(v.ce) : "sem código na 8022"}</b></div></div>${v.st ? `<span class="tag ok badge">✔ ${v.vf ? "conferido" : "devolvido"}</span>` : ""}</div></div>
+    <div class="row"><input id="bp" inputmode="none" autocomplete="off" placeholder="Bipe o código de barras do endereço" style="text-align:center;flex:4"><button class="btn sec" id="bpk" style="flex:1;padding:10px" title="Digitar o código do endereço">⌨</button></div><div id="bpmsg"></div>
     <div class="nav"><div><span>◀ Anterior</span><b>${ant ? h(ant.end) + " · " + h(ant.cod) : "—"}</b></div><div><span>Próximo ▶</span><b>${prox ? h(prox.end) + " · " + h(prox.cod) : "último item"}</b></div></div>
-    <div class="mt" style="text-align:center">Deslize para a esquerda: devolvido e próximo · para a direita: item anterior</div>
+    <div class="mt" style="text-align:center">Bipe o endereço para conferir e avançar · ou deslize: esquerda = devolvido (sem conferência), direita = anterior</div>
     <div class="row"><button class="btn sec" id="vol" ${S.i === 0 ? "disabled" : ""}>◀ Voltar</button><button class="btn ok" id="prx" style="flex:2">${S.i === n - 1 ? "Devolvido ✔ e finalizar" : "Devolvido ▶"}</button></div>
     <div class="mt" id="nuvem" style="text-align:center">${h(estadoNuvem)}</div>
     <button class="btn sec" id="pau">Pausar (guardar e sair)</button></div>`;
   const stg = $("#stg"), etq = $("#etq");
-  const avancar = () => { const atual = S.itens[S.i]; if (!atual.st) { atual.st = 1; vibra(60); bip(true); }
+  const avancar = (conferido) => { const atual = S.itens[S.i]; if (conferido) atual.vf = conferido === 2 ? 2 : 1; if (!atual.st) { atual.st = 1; vibra(60); bip(true); }
     etq.classList.add("flash"); etq.style.transform = "translateX(-110%)"; etq.style.opacity = "0";
     agendarSalvar(false);
     setTimeout(() => { if (S.i >= S.itens.length - 1) { telaFim(); } else { S.i++; guardar(); telaRota(); } }, 200); };
   const voltar = () => { if (S.i === 0) return; etq.style.transform = "translateX(110%)"; etq.style.opacity = "0"; setTimeout(() => { S.i--; guardar(); telaRota(); }, 200); };
-  $("#prx").onclick = avancar; $("#vol").onclick = voltar;
+  $("#prx").onclick = () => avancar(false); $("#vol").onclick = voltar;
+  // conferência: o coletor "digita" o código de barras do endereço; tem de bater com o CODENDERECO do item atual
+  const bp = $("#bp"), msg = t => { $("#bpmsg").innerHTML = t; };
+  let digitando = false;
+  $("#bpk").onclick = () => { digitando = !digitando; bp.setAttribute("inputmode", digitando ? "text" : "none"); bp.placeholder = digitando ? "Digite o código do endereço e confirme (Enter)" : "Bipe o código de barras do endereço"; $("#bpk").classList.toggle("pri", digitando); bp.blur(); setTimeout(() => bp.focus(), 50); msg(digitando ? `<div class="msg in">Modo digitação: será registrado como <b>endereço digitado</b> no histórico.</div>` : ""); };
+  const foco = () => { if (bp && document.activeElement !== bp && !document.querySelector(".modal")) { try { bp.focus({ preventScroll: true }); } catch (e) {} } };
+  bp.onblur = () => setTimeout(foco, 150); setTimeout(foco, 200);
+  bp.onkeydown = e => { if (e.key !== "Enter" && e.key !== "Tab") return; e.preventDefault();
+    const lido = bp.value.trim(); bp.value = ""; if (!lido) return;
+    const atual = S.itens[S.i], k = chaveEnd(lido);
+    if (!atual.ce) { msg(`<div class="msg in">Este item não tem código de endereço na 8022: use o botão Devolvido.</div>`); bip(false); return; }
+    if (k === chaveEnd(atual.ce)) { msg(`<div class="msg ok">✔ Endereço confere${digitando ? " (digitado)" : ""}: ${h(atual.cod)} em ${h(atual.end)}</div>`); const dg = digitando; digitando = false; bp.setAttribute("inputmode", "none"); bp.placeholder = "Bipe o código de barras do endereço"; avancar(dg ? 2 : 1); return; }
+    bip(false); vibra([200, 80, 200]); etq.style.borderColor = "var(--er)"; setTimeout(() => { etq.style.borderColor = ""; }, 900);
+    const outro = S.itens.findIndex(v => !v.st && v.ce && chaveEnd(v.ce) === k);
+    msg(`<div class="msg er">✖ Endereço <b>errado</b>. Bipado: ${h(lido)} · esperado: <b>${h(atual.ce)}</b> (${h(atual.end)})${outro >= 0 ? `<br>Esse endereço é do item ${outro + 1} (${h(S.itens[outro].cod)}). <button class="btn sec" id="irou" style="padding:8px;margin-top:6px">Ir para esse item</button>` : ""}</div>`);
+    const b = $("#irou"); if (b) b.onclick = () => { S.i = outro; guardar(); telaRota(); };
+  };
   let x0 = null, y0 = 0, dx = 0;
   stg.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; etq.style.transition = "none"; }, { passive: true });
   stg.addEventListener("touchmove", e => { if (x0 === null) return; dx = e.touches[0].clientX - x0; if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx) * 1.5) return; etq.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; etq.style.opacity = String(1 - Math.min(.6, Math.abs(dx) / 500)); }, { passive: true });
   stg.addEventListener("touchend", () => { if (x0 === null) return; etq.style.transition = ""; const d = dx; x0 = null;
-    if (d < -80) avancar(); else if (d > 80 && S.i > 0) voltar(); else { etq.style.transform = ""; etq.style.opacity = ""; } });
+    if (d < -80) avancar(false); else if (d > 80 && S.i > 0) voltar(); else { etq.style.transform = ""; etq.style.opacity = ""; } });
   $("#lst").onclick = modalLista; $("#reo").onclick = modalReordenar;
   $("#pau").onclick = () => { guardar(); enviar(false); telaConfig(); };
 }
@@ -331,7 +349,7 @@ async function telaFim() {
   const n = S.itens.length, dev = S.itens.filter(v => v.st).length;
   if (dev < n && !confirm(`Ainda faltam ${n - dev} item(ns) sem marcar como devolvido. Finalizar assim mesmo?`)) { S.i = Math.max(0, S.itens.findIndex(v => !v.st)); telaRota(); return; }
   topo("Devolução finalizada", true); S.fim = true; guardar();
-  app.innerHTML = `<div class="card" style="text-align:center"><h2>✔ Devolução finalizada</h2><p><b>${dev}/${n}</b> item(ns) devolvido(s)</p><p class="mt">${h(S.cfg.origem)} · ${h(S.cfg.motivo)}</p><div id="nuvem" class="msg in">Salvando no histórico…</div><button class="btn" id="nova">Nova devolução</button></div>`;
+  app.innerHTML = `<div class="card" style="text-align:center"><h2>✔ Devolução finalizada</h2><p><b>${dev}/${n}</b> item(ns) devolvido(s) · <b>${S.itens.filter(v => v.vf === 1).length}</b> bipado(s) · <b>${S.itens.filter(v => v.vf === 2).length}</b> digitado(s) · <b>${S.itens.filter(v => v.st && !v.vf).length}</b> sem conferência</p><p class="mt">${h(S.cfg.origem)} · ${h(S.cfg.motivo)}</p><div id="nuvem" class="msg in">Salvando no histórico…</div><button class="btn" id="nova">Nova devolução</button></div>`;
   await enviar(true); const el = $("#nuvem"); if (el) { el.textContent = estadoNuvem || "Salvo"; el.className = "msg " + (estadoNuvem.startsWith("✔") ? "ok" : "er"); }
   $("#nova").onclick = () => { S = { cfg: { motivo: "", origem: "", ordem: S.cfg.ordem, serp: S.cfg.serp }, itens: [], i: 0, id: null, inicio: "", invalidos: [], fim: false }; guardar(); telaConfig(); };
 }
@@ -348,7 +366,7 @@ async function telaHistorico() {
       const x = d && d.ok && d.itens[0]; if (!x) return alert("Não consegui abrir os detalhes.");
       const linhas = String(x.itens || "").split(";").filter(Boolean).map(s => s.split("|"));
       const m = document.createElement("div"); m.className = "modal";
-      m.innerHTML = `<div><h2>${h(x.origem)}</h2><p class="mt">${h(x.data)} ${h(x.inicio)}${x.fim ? " → " + h(x.fim) : ""} · ${h(x.motivo)} · ${h(x.ordem)}${x.serpentina === "SIM" ? " · serpentina" : ""}</p>${linhas.map((l, i) => `<div class="item"><span class="tag ${l[2] === "1" ? "ok" : ""}">${l[2] === "1" ? "✔" : i + 1}</span><div><b>${h(l[1])}</b><div class="mt">${h(l[0])}</div></div></div>`).join("")}<br><button class="btn sec" id="mf">Fechar</button></div>`;
+      m.innerHTML = `<div><h2>${h(x.origem)}</h2><p class="mt">${h(x.data)} ${h(x.inicio)}${x.fim ? " → " + h(x.fim) : ""} · ${h(x.motivo)} · ${h(x.ordem)}${x.serpentina === "SIM" ? " · serpentina" : ""}</p>${linhas.map((l, i) => `<div class="item"><span class="tag ${l[2] === "1" ? "ok" : ""}">${l[2] === "1" ? "✔" : i + 1}</span><div><b>${h(l[1])}</b><div class="mt">${h(l[0])}${l[3] ? " · end. " + h(l[3]) : ""}${l[2] === "1" ? (l[4] === "1" ? " · conferido (bipado)" : l[4] === "2" ? " · conferido (endereço DIGITADO)" : " · sem conferência") : ""}</div></div></div>`).join("")}<br><button class="btn sec" id="mf">Fechar</button></div>`;
       document.body.appendChild(m); m.onclick = ev => { if (ev.target === m || ev.target.id === "mf") m.remove(); }; };
   } catch (e) { $("#hl").innerHTML = `<div class="msg er">${h(e.message)}</div>`; }
 }
