@@ -4,9 +4,15 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.32.1";
+const APP_VERSAO = "2.33.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.33.0", data:"2026-11-30", titulo:"Devolução: conferência pelo código de barras do endereço", itens:[
+    "Na rota de devolução, o funcionário bipa o código de barras do endereço na prateleira. Se bater com o CODENDERECO da 8022 do produto atual, o item é confirmado e a tela avança; se não bater, avisa com bip, vibração e mostra o endereço esperado (e, se o endereço bipado for de outro item da lista, oferece ir para ele).",
+    "Se a etiqueta não puder ser bipada, o botão ⌨ permite digitar o código do endereço (também validado) e o histórico registra esse item como endereço DIGITADO, para você acompanhar quantos são feitos assim.",
+    "O CODENDERECO aparece no cartão do item. O histórico guarda o endereço de cada item e se ele foi conferido pela bipagem ou marcado manualmente (deslizando ou pelo botão).",
+    "Atenção: reimplantar o Apps Script (apps_script_nucleo.gs). A primeira abertura baixa a 8022 de novo no coletor para trazer o CODENDERECO."
+  ]},
   { v:"2.32.1", data:"2026-11-30", titulo:"Devolução: pronta para coletor Android", itens:[
     "Na página de devolução, o campo do código fica sempre focado e sem teclado na tela, para o leitor embutido do coletor (que digita o código e manda Enter ou Tab). O botão ⌨ liga o teclado para digitar à mão e o botão da câmera só aparece quando o aparelho suporta."
   ]},

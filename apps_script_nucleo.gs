@@ -2338,8 +2338,8 @@ function devolucaoSalvar(d, s) {
   const motivo = texto(d.motivo).slice(0, 200);
   if (!motivo) throw new Error('Informe o motivo da devolução.');
   const itens = Array.isArray(d.itens) ? d.itens.slice(0, 1500) : [];
-  const txt = itens.map(function (i) { return soDigitos(i.c) + '|' + texto(i.e).replace(/[|;]/g, '') + '|' + (i.s ? 1 : 0); }).join(';');
-  if (txt.length > 45000) throw new Error('Lista grande demais para gravar.');
+  const txt = itens.map(function (i) { return soDigitos(i.c) + '|' + texto(i.e).replace(/[|;]/g, '') + '|' + (i.s ? 1 : 0) + '|' + texto(i.k).replace(/[|;]/g, '') + '|' + (i.f == 2 ? 2 : (i.f ? 1 : 0)); }).join(';');
+  if (txt.length > 48000) throw new Error('Lista grande demais para gravar.');
   const dev = itens.filter(function (i) { return i.s; }).length;
   const status = d.finalizada ? 'FINALIZADA' : 'EM ANDAMENTO';
   const sh = abaComCabecalho(ABA_DEVOLUCAO, CAB_DEVOLUCAO);
