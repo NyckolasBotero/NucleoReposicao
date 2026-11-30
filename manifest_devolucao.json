@@ -1,0 +1,15 @@
+{
+  "name": "Devolução STA",
+  "short_name": "Devolução STA",
+  "description": "Devolução de mercadorias por rota – Santa Therezinha",
+  "start_url": "./devolucao_movel.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF3FA",
+  "theme_color": "#073A7C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
