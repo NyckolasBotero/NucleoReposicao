@@ -160,7 +160,7 @@ function doPost(e) {
 /** Ações que só leem: rodam sem a trava global (várias pessoas podem consultar enquanto alguém grava). */
 const LEITURAS_SEM_TRAVA = {
   admin_listar: 1, admin_historico: 1, alertas_ler: 1, param_ler: 1, tv_cfg_ler: 1, tv_fotos_ler: 1, ruas_historico: 1, ruas_estado_em: 1, push_chave: 1, bases_status: 1, bases_resumo: 1, bases_dias: 1,
-  lanc_avaria_listar: 1, lanc_avaria_verificar: 1, lanc_anexo_ler: 1, lanc_base_atualizada: 1, lanc_chamada_dia: 1,
+  lanc_avaria_listar: 1, lanc_avaria_verificar: 1, lanc_anexo_ler: 1, lanc_base_atualizada: 1, lanc_chamada_dia: 1, lanc_devolucao_listar: 1,
   lanc_feedback_listar: 1, lanc_advertencia_listar: 1, lanc_ferias_listar: 1,
   ecom_ler: 1,
   refeit_sync: 1, refeit_notif: 1, refeit_aprovacoes: 1, refeit_historico: 1, refeit_cardapio_ler: 1, refeit_cardapio_foto: 1, refeit_perfis: 1, refeit_aprov_ler: 1, refeit_lembrete_ler: 1
@@ -1144,7 +1144,8 @@ const SUB_DA_ACAO = {
   lanc_anexo_ler: null,
   lanc_chamada_dia: 'Lançar Chamada', lanc_chamada_salvar: 'Lançar Chamada', lanc_chamada_lote: 'Lançar Chamada',
   lanc_quadro_listar: 'Lançar Quadro', lanc_quadro_salvar: 'Lançar Quadro', lanc_quadro_foto: 'Lançar Quadro', lanc_cargo_add: 'Lançar Quadro', lanc_cert_lancar: 'Certificados', lanc_cert_listar: 'Certificados',
-  lanc_missao_salvar: 'Lançar Missões', lanc_capacidade_salvar: 'Lançar Capacidade'
+  lanc_missao_salvar: 'Lançar Missões', lanc_capacidade_salvar: 'Lançar Capacidade',
+  lanc_devolucao_salvar: 'Devolução de Mercadorias', lanc_devolucao_listar: 'Devolução de Mercadorias'
 };
 const LISTA_DA_SUB = { SETOR_COLETOR: 'Controle de Coletores', STATUS_CHAMADA: 'Lançar Chamada', TIPO_REP_AVARIA: 'Lançar Avaria 9712', MOTIVO_FEEDBACK: 'Lançar Feedback', MOTIVO_DESLIGAMENTO: 'Lançar Quadro', TIPO_DESLIGAMENTO: 'Lançar Quadro', TIPO_MISSAO: 'Lançar Missões' };
 
@@ -1192,6 +1193,8 @@ function lancamento(d, s) {
     case 'lanc_cert_listar': return certListar();
     case 'lanc_missao_salvar': return missaoSalvar(d, s);
     case 'lanc_capacidade_salvar': return capacidadeSalvar(d, s);
+    case 'lanc_devolucao_salvar': return devolucaoSalvar(d, s);
+    case 'lanc_devolucao_listar': return devolucaoListar(d, s);
   }
 }
 
@@ -2319,6 +2322,69 @@ function capacidadeSalvar(d, s) {
   return { ok: true };
 }
 
+
+/* ---------- Devolução de Mercadorias (celular): histórico de cada devolução ---------- */
+
+const ABA_DEVOLUCAO = 'DEVOLUCOES';
+const CAB_DEVOLUCAO = ['Id', 'Data', 'Inicio', 'Fim', 'Cod', 'Nome', 'Origem', 'Motivo', 'Ordem', 'Serpentina', 'Total', 'Devolvidos', 'Status', 'Itens'];
+const ORIGENS_DEVOLUCAO = ['GAIOLA ADEGA', 'GAIOLA EXPEDIÇÃO', 'DEVOLUÇÃO EXTERNA', 'SEM SALDO'];
+
+/** Grava (ou atualiza, pelo Id) uma devolução. Itens: [{ c: código, e: endereço, s: 1 se já devolvido }] */
+function devolucaoSalvar(d, s) {
+  const id = texto(d.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  if (!id) throw new Error('Devolução sem identificação.');
+  const origem = texto(d.origem).toUpperCase();
+  if (ORIGENS_DEVOLUCAO.indexOf(origem) < 0) throw new Error('Escolha o local de onde vem a devolução.');
+  const motivo = texto(d.motivo).slice(0, 200);
+  if (!motivo) throw new Error('Informe o motivo da devolução.');
+  const itens = Array.isArray(d.itens) ? d.itens.slice(0, 1500) : [];
+  const txt = itens.map(function (i) { return soDigitos(i.c) + '|' + texto(i.e).replace(/[|;]/g, '') + '|' + (i.s ? 1 : 0); }).join(';');
+  if (txt.length > 45000) throw new Error('Lista grande demais para gravar.');
+  const dev = itens.filter(function (i) { return i.s; }).length;
+  const status = d.finalizada ? 'FINALIZADA' : 'EM ANDAMENTO';
+  const sh = abaComCabecalho(ABA_DEVOLUCAO, CAB_DEVOLUCAO);
+  const tz = tzDados(), agora = Utilities.formatDate(new Date(), tz, 'HH:mm:ss'), dia = hoje();
+  let linha = -1;
+  const ult = sh.getLastRow();
+  if (ult > 1) {
+    const ids = sh.getRange(2, 1, ult - 1, 1).getDisplayValues();
+    for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) { linha = i + 2; break; }
+  }
+  if (linha < 0) {
+    const nova = [id, dia, texto(d.inicio) || agora, d.finalizada ? agora : '', s.matricula, s.nome || s.matricula, origem, motivo, d.ordem === 'desc' ? 'DECRESCENTE' : 'CRESCENTE',
+      d.serpentina ? 'SIM' : 'NÃO', itens.length, dev, status, txt];
+    garantirTamanho(sh, ult + 1, CAB_DEVOLUCAO.length);
+    sh.getRange(ult + 1, 1, 1, CAB_DEVOLUCAO.length).setNumberFormat('@').setValues([nova]);
+    registrarLog(s, 'Devolução iniciada', origem + ' · ' + motivo + ' · ' + itens.length + ' item(ns)');
+  } else {
+    const at = sh.getRange(linha, 1, 1, CAB_DEVOLUCAO.length).getDisplayValues()[0];
+    if (String(at[4]) !== String(s.matricula) && !ehAdminAlertas(s)) throw new Error('Esta devolução é de outra pessoa.');
+    at[3] = d.finalizada ? (at[3] || agora) : at[3];
+    at[8] = d.ordem === 'desc' ? 'DECRESCENTE' : 'CRESCENTE'; at[9] = d.serpentina ? 'SIM' : 'NÃO';
+    at[10] = itens.length; at[11] = dev; at[12] = status; at[13] = txt;
+    sh.getRange(linha, 1, 1, CAB_DEVOLUCAO.length).setNumberFormat('@').setValues([at]);
+    if (d.finalizada && String(at[12]) === 'FINALIZADA') registrarLog(s, 'Devolução finalizada', origem + ' · ' + dev + '/' + itens.length + ' devolvido(s)');
+  }
+  return { ok: true, id: id };
+}
+
+/** Últimas devoluções (as suas; administrador e quem lança vê todas se pedir tudo). Mais recentes primeiro. */
+function devolucaoListar(d, s) {
+  const sh = dadosSS().getSheetByName(ABA_DEVOLUCAO);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, itens: [], origens: ORIGENS_DEVOLUCAO };
+  const n = Math.min(sh.getLastRow() - 1, d.id ? 3000 : 400), ini = sh.getLastRow() - n + 1;
+  const todas = !!d.todas;
+  const out = [];
+  sh.getRange(ini, 1, n, CAB_DEVOLUCAO.length).getDisplayValues().forEach(function (l) {
+    if (!l[0]) return;
+    if (d.id && String(l[0]) !== String(d.id)) return;
+    if (!todas && String(l[4]) !== String(s.matricula)) return;
+    out.push({ id: l[0], data: l[1], inicio: l[2], fim: l[3], cod: l[4], nome: l[5], origem: l[6], motivo: l[7], ordem: l[8], serpentina: l[9], total: Number(l[10]) || 0, devolvidos: Number(l[11]) || 0, status: l[12],
+      itens: d.detalhe ? l[13] : undefined });
+  });
+  out.reverse();
+  return { ok: true, itens: out.slice(0, 150), origens: ORIGENS_DEVOLUCAO };
+}
 
 /* ---------- Férias (aba FÉRIAS AGENDADAS) ---------- */
 

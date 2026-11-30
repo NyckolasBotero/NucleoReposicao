@@ -68,7 +68,10 @@ Object.assign(LancUI, {
       <div id="dv-msg"></div>
       <div class="adm-actions"><button type="button" class="btn btn-outline" id="dv-limpar">Limpar lista</button><button type="button" class="btn btn-outline" id="dv-pdf">Baixar PDF</button><button type="button" class="btn btn-primary" id="dv-print">🖨️ Imprimir etiquetas 50×50</button></div>
     </div>
-    <div class="panel" style="margin-top:14px" id="dv-res"></div>`;
+    <div class="panel" style="margin-top:14px" id="dv-res"></div>
+    <div class="panel" style="margin-top:14px"><div class="adm-head"><h3 class="adm-h2" style="margin:0">Devolução pelo celular</h3><div class="adm-head-r"><a class="btn btn-outline btn-sm" href="devolucao_movel.html" target="_blank" rel="noopener">Abrir a página do celular</a><button type="button" class="btn btn-outline btn-sm" id="dv-link">Copiar link</button></div></div>
+      <p class="small-muted" style="margin:6px 0 0">O funcionário abre o link no celular, entra com matrícula e senha, bipa os produtos e devolve seguindo a rota, deslizando o dedo. Pode instalar na tela inicial. Cada devolução entra no histórico abaixo.</p></div>
+    <div class="panel" style="margin-top:14px"><div class="adm-head"><h3 class="adm-h2" style="margin:0">Histórico de devoluções</h3><div class="adm-head-r"><button type="button" class="btn btn-outline btn-sm" id="dv-hrel">Atualizar</button></div></div><div id="dv-hist" class="small-muted" style="margin-top:8px">Carregando…</div></div>`;
     const $$ = (id)=> document.getElementById(id);
     if(!idx) this.aviso("dv-msg", "erro", "A base 8022 não está carregada no site. Use <strong>Atualizar dados</strong> (ou confira se a aba 8022 existe) e abra esta tela de novo.");
     const add = (txt)=>{
@@ -84,6 +87,9 @@ Object.assign(LancUI, {
     $$("dv-limpar").addEventListener("click", ()=>{ if(!st.codigos.length || confirm("Limpar toda a lista de códigos?")){ st.codigos = []; desenhar(); } });
     $$("dv-pdf").addEventListener("click", ()=> this.dvEtiquetas(false));
     $$("dv-print").addEventListener("click", ()=> this.dvEtiquetas(true));
+    $$("dv-link").addEventListener("click", async ()=>{ const u = new URL("devolucao_movel.html", location.href).href; try{ await navigator.clipboard.writeText(u); toast("Link copiado."); }catch(e){ prompt("Copie o link:", u); } });
+    $$("dv-hrel").addEventListener("click", ()=> this.dvHistorico());
+    this.dvHistorico();
 
     const desenhar = ()=>{
       const R = this.dvResolver(), box = $$("dv-res"); if(!box) return;
@@ -99,6 +105,18 @@ Object.assign(LancUI, {
     desenhar();
     this.dvBase();
     $$("dv-cod").focus();
+  },
+
+  /** histórico das devoluções feitas pelo celular (todas, mais recentes primeiro) */
+  async dvHistorico(){
+    const box = document.getElementById("dv-hist"); if(!box) return;
+    box.textContent = "Carregando…";
+    const r = await Api.call({ acao:"lanc_devolucao_listar", todas:true }).catch(e=>({ ok:false, erro:e.message }));
+    const el = document.getElementById("dv-hist"); if(!el) return;
+    if(!r || !r.ok){ el.innerHTML = `<span style="color:#d64545">${this.h((r && r.erro) || "Não foi possível carregar o histórico.")}</span>`; return; }
+    el.innerHTML = r.itens.length ? `<div class="table-wrap"><table class="adm-table"><thead><tr><th>Data</th><th>Início</th><th>Quem</th><th>Local</th><th>Motivo</th><th style="text-align:right">Devolvidos</th><th>Status</th></tr></thead><tbody>
+      ${r.itens.map(x=>`<tr><td>${this.h(String(x.data).split("-").reverse().join("/"))}</td><td>${this.h(x.inicio)}</td><td>${this.h(x.nome)}</td><td>${this.h(x.origem)}</td><td>${this.h(x.motivo)}</td><td style="text-align:right">${x.devolvidos}/${x.total}</td><td><span class="adm-tag ${x.status==="FINALIZADA" ? "acc" : "off"}">${x.status==="FINALIZADA" ? "finalizada" : "em andamento"}</span></td></tr>`).join("")}</tbody></table></div>`
+      : `<span class="small-muted">Nenhuma devolução registrada ainda.</span>`;
   },
 
   /** quando a 8022 foi atualizada pela última vez (carga feita em Administração > Bases) */

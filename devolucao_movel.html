@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Devolução STA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#073A7C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Devolução STA">
+<link rel="manifest" href="manifest_devolucao.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--az:#073A7C;--az2:#2a63b8;--lj:#e28a22;--ok:#1f9d63;--er:#d64545;--bg:#eef3fa;--cd:#fff;--tx:#14233a;--mt:#6b7a90;--ln:#d9e1ec}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1522;--cd:#162235;--tx:#e8eef7;--mt:#93a3ba;--ln:#25344c}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{background:var(--az);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:700}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600}
+main{flex:1;display:flex;flex-direction:column;padding:12px;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:18px;padding:14px}
+h2{margin:0 0 8px;font-size:17px}
+label{display:block;font-size:13px;color:var(--mt);font-weight:600;margin:10px 0 4px}
+input,select{width:100%;font-size:17px;padding:13px 16px;border:1.5px solid var(--ln);border-radius:999px;background:var(--cd);color:var(--tx);outline:none}
+input:focus,select:focus{border-color:var(--az2)}
+.btn{border:0;border-radius:999px;padding:15px 18px;font-size:17px;font-weight:700;background:var(--az);color:#fff;width:100%}
+.btn.sec{background:transparent;color:var(--az2);border:1.5px solid var(--az2)}
+@media (prefers-color-scheme:dark){.btn.sec{color:#8fb6f5;border-color:#8fb6f5}}
+.btn.ok{background:var(--ok)}.btn.lj{background:var(--lj)}.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.seg{display:flex;border:1.5px solid var(--ln);border-radius:999px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;color:var(--tx);padding:12px 6px;font-size:15px;font-weight:600}
+.seg button.on{background:var(--az);color:#fff}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--ln);color:var(--mt)}
+.tag.ok{background:#d7f3e5;color:#146c43}.tag.er{background:#fbdcdc;color:#a02b2b}
+.mt{color:var(--mt);font-size:13px}.msg{margin:8px 0;padding:10px 12px;border-radius:12px;font-size:14px}
+.msg.er{background:#fbdcdc;color:#a02b2b}.msg.ok{background:#d7f3e5;color:#146c43}.msg.in{background:#e5eefb;color:#1d4f91}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.item:last-child{border:0}.item b{font-size:16px}.item .x{margin-left:auto;background:transparent;border:0;color:var(--er);font-size:22px;padding:4px 10px}
+.run{flex:1;display:flex;flex-direction:column;gap:10px}
+.bar{height:8px;background:var(--ln);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .25s}
+.stage{position:relative;flex:1;min-height:300px;touch-action:pan-y}
+.etq{position:absolute;inset:0;background:var(--cd);border:2px solid var(--az);border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;transition:transform .22s ease,opacity .22s ease,background .2s;user-select:none}
+.etq.done{border-color:var(--ok)}.etq.flash{background:#d7f3e5}
+.etq .top{display:flex;justify-content:space-between;font-weight:800;font-size:15px;color:var(--mt)}
+.etq .end{font-size:clamp(34px,13vw,64px);font-weight:900;letter-spacing:-1px;color:var(--az);line-height:1;word-break:break-all}
+@media (prefers-color-scheme:dark){.etq .end{color:#8fb6f5}}
+.etq .cod{font-size:34px;font-weight:900}.etq .desc{font-size:17px;font-weight:600;text-transform:uppercase;line-height:1.2}
+.etq .badge{position:absolute;right:14px;bottom:14px}
+.nav{display:flex;flex-direction:column;gap:4px;font-size:14px}.nav div{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px}
+.nav span:first-child{color:var(--mt);font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal>div{background:var(--bg);width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.lst .item{cursor:pointer}.lst .item.cur{background:rgba(42,99,184,.12);border-radius:10px}
+video{width:100%;border-radius:16px;background:#000;max-height:50dvh}
+</style>
+</head>
+<body>
+<header><h1 id="tt">Devolução STA</h1><button id="b-hist" style="display:none">Histórico</button><button id="b-sair" style="display:none">Sair</button></header>
+<main id="app"></main>
+<script>
+"use strict";
+const API = "https://script.google.com/macros/s/AKfycbxN4AKCD3t0yre9iwiXPrEGa_kfLiH4VopEbtglv2Wsb6AKbEabjG2CsZTdLCClXpZc9A/exec";
+const SHEET = "1KCLXuzpf6j4yvd6e5ALcthyW483TOMk5rzJ7XJaLmhQ";
+const AUTH = "nucleo_auth_v1", CACHE = "dm_8022_v1", SESSAO = "dm_sessao_v1";
+const ORIGENS = ["GAIOLA ADEGA", "GAIOLA EXPEDIÇÃO", "DEVOLUÇÃO EXTERNA", "SEM SALDO"];
+const $ = (s, e) => (e || document).querySelector(s);
+const h = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toUpperCase();
+const sem0 = s => String(s == null ? "" : s).trim().replace(/^0+/, "");
+const vibra = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+function bip(ok) { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = ok ? 880 : 220; g.gain.value = .08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.stop(); c.close(); }, ok ? 90 : 220); } catch (e) {} }
+
+/* ---------------- sessão / API ---------------- */
+let user = null;
+try { const j = JSON.parse(localStorage.getItem(AUTH) || "null"); if (j && j.matricula && j.token) user = j; } catch (e) {}
+async function api(payload) {
+  const body = Object.assign({}, payload, user && user.token ? { token: user.token } : {});
+  let res; try { res = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Sem conexão."); }
+  const j = await res.json();
+  if (j && j.login && payload.acao !== "login") { sair(true); throw new Error(j.erro || "Sessão expirada."); }
+  return j;
+}
+function temPermissao() { return !!(user && (user.perms || []).some(p => norm(p.aba) === "LANCAMENTOS" && norm(p.sub) === norm("Devolução de Mercadorias"))); }
+function sair(silencioso) { try { localStorage.removeItem(AUTH); } catch (e) {} user = null; if (!silencioso) location.reload(); else telaLogin("Sua sessão expirou. Entre novamente."); }
+
+/* ---------------- base 8022 (só o necessário; fica guardada no aparelho) ---------------- */
+function csv(text) {
+  const out = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n") { row.push(cur); out.push(row); row = []; cur = ""; } else if (c !== "\r") cur += c;
+  }
+  if (cur !== "" || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+async function baixar8022() {
+  let ultimo;
+  for (let t = 0; t < 3; t++) {
+    try {
+      const c = new AbortController(), tm = setTimeout(() => c.abort(), 90000);
+      const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&sheet=8022&_ts=${Date.now()}`, { cache: "no-store", signal: c.signal });
+      clearTimeout(tm);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const txt = await r.text(); if (/^\s*</.test(txt)) throw new Error("planilha não compartilhada");
+      let ln = csv(txt); if (ln.length > 1 && ln[0].every(x => /^\s*[A-Z]{0,2}\s*$/.test(x))) ln = ln.slice(1);
+      const cab = ln[0].map(norm), col = n => cab.indexOf(n);
+      const k = { cod: col("CODPROD"), desc: col("DESCRICAO"), a1: col("CODAUXILIAR"), a2: col("CODAUXILIAR2"), rua: col("RUA"), pr: col("PREDIO"), nv: col("NIVEL"), ap: col("APTO"), pul: col("PULMAO") };
+      if (k.cod < 0 || k.rua < 0 || k.nv < 0) throw new Error("colunas da 8022 não conferem");
+      const rows = [];
+      for (let i = 1; i < ln.length; i++) { const l = ln[i]; if (String(l[k.nv]).trim() !== "1" || !String(l[k.cod]).trim()) continue;
+        rows.push([l[k.cod].trim(), (l[k.desc] || "").trim(), (l[k.a1] || "").trim(), k.a2 >= 0 ? (l[k.a2] || "").trim() : "", (l[k.rua] || "").trim(), (l[k.pr] || "").trim(), "1", (l[k.ap] || "").trim(), k.pul >= 0 ? (l[k.pul] || "").trim() : ""]); }
+      if (!rows.length) throw new Error("8022 sem endereços de nível 1");
+      const base = { t: Date.now(), rows };
+      try { localStorage.setItem(CACHE, JSON.stringify(base)); } catch (e) {}
+      return base;
+    } catch (e) { ultimo = e; await new Promise(r => setTimeout(r, 1200 * (t + 1))); }
+  }
+  throw ultimo;
+}
+let base = null, idx = null;
+function montarIdx() {
+  const porProd = new Map(), porAux = new Map();
+  base.rows.forEach(r => { const cp = sem0(r[0]); if (!cp) return; if (!porProd.has(cp)) porProd.set(cp, []); porProd.get(cp).push(r);
+    [r[2], r[3]].forEach(a => { const k = sem0(a); if (k && !porAux.has(k)) porAux.set(k, cp); }); });
+  idx = { porProd, porAux };
+}
+async function carregarBase(forcar) {
+  let cache = null; try { cache = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
+  const velho = !cache || (Date.now() - cache.t) > 6 * 3600 * 1000;
+  if (cache && !forcar) { base = cache; montarIdx(); }
+  if (forcar || velho) {
+    try { base = await baixar8022(); montarIdx(); return { ok: true }; }
+    catch (e) { if (cache) { base = cache; montarIdx(); return { ok: true, aviso: "Sem conexão com a planilha: usando a 8022 guardada no aparelho." }; } return { ok: false, erro: e.message }; }
+  }
+  return { ok: true };
+}
+const quando = t => { const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+/* ---------------- rota ---------------- */
+const num = v => { const n = parseInt(String(v || "").replace(/\D/g, ""), 10); return isNaN(n) ? null : n; };
+const cmp = (a, b) => { const x = num(a), y = num(b); if (x !== null && y !== null && x !== y) return x - y; return String(a || "").localeCompare(String(b || ""), "pt-BR", { numeric: true }); };
+function resolver(cod) {
+  const k = sem0(cod), cp = idx.porProd.has(k) ? k : idx.porAux.get(k); if (!cp) return null;
+  const rs = idx.porProd.get(cp), r = rs.find(x => !/^(S|SIM|1|TRUE|Y)$/i.test(x[8])) || rs[0];
+  return { cod: r[0], desc: r[1], rua: r[4], predio: r[5], nivel: r[6], apto: r[7], end: [r[4], r[5], r[6], r[7]].join("-"), st: 0 };
+}
+function ordenar(lista, ordem, serp) {
+  const dir = ordem === "desc" ? -1 : 1, ruas = Array.from(new Set(lista.map(v => v.rua))).sort((a, b) => dir * cmp(a, b)), pos = new Map(ruas.map((r, i) => [r, i]));
+  return lista.slice().sort((a, b) => {
+    const rr = dir * cmp(a.rua, b.rua); if (rr) return rr;
+    const s = serp && pos.get(a.rua) % 2 === 1 ? -dir : dir;
+    return s * cmp(a.predio, b.predio) || s * cmp(a.apto, b.apto) || cmp(a.cod, b.cod);
+  });
+}
+
+/* ---------------- estado ---------------- */
+let S = { cfg: { motivo: "", origem: "", ordem: "asc", serp: false }, itens: [], i: 0, id: null, inicio: "", invalidos: [], fim: false };
+try { const j = JSON.parse(localStorage.getItem(SESSAO) || "null"); if (j && j.itens && !j.fim) S = j; } catch (e) {}
+const guardar = () => { try { localStorage.setItem(SESSAO, JSON.stringify(S)); } catch (e) {} };
+let salvando = null, sujo = false, estadoNuvem = "";
+function agendarSalvar(fin) {
+  guardar(); sujo = true;
+  if (fin) { clearTimeout(salvando); return enviar(true); }
+  clearTimeout(salvando); salvando = setTimeout(() => enviar(false), 1500);
+}
+async function enviar(fin) {
+  if (!S.id || !S.itens.length || !temPermissao()) return;
+  try {
+    const r = await api({ acao: "lanc_devolucao_salvar", id: S.id, origem: S.cfg.origem, motivo: S.cfg.motivo, ordem: S.cfg.ordem, serpentina: S.cfg.serp, inicio: S.inicio, finalizada: !!fin,
+      itens: S.itens.map(v => ({ c: v.cod, e: v.end, s: v.st ? 1 : 0 })) });
+    if (r && r.ok) { sujo = false; estadoNuvem = "✔ histórico salvo"; } else estadoNuvem = "⚠ " + ((r && r.erro) || "não salvou");
+  } catch (e) { estadoNuvem = "⚠ sem conexão — salvo no aparelho"; }
+  const el = $("#nuvem"); if (el) el.textContent = estadoNuvem;
+}
+window.addEventListener("online", () => { if (sujo) enviar(false); });
+
+/* ---------------- telas ---------------- */
+const app = $("#app");
+function topo(titulo, hist) { $("#tt").textContent = titulo; $("#b-sair").style.display = user ? "" : "none"; $("#b-hist").style.display = user && hist ? "" : "none"; }
+$("#b-sair").onclick = () => { if (!S.itens.length || confirm("Sair? A devolução em andamento fica guardada neste aparelho.")) sair(); };
+$("#b-hist").onclick = () => telaHistorico();
+
+function telaLogin(aviso) {
+  topo("Devolução STA");
+  app.innerHTML = `<div class="card"><h2>Entrar</h2><p class="mt">Use a mesma matrícula e senha do Gestão STA.</p>
+    ${aviso ? `<div class="msg in">${h(aviso)}</div>` : ""}<label>Matrícula</label><input id="lm" inputmode="numeric" autocomplete="username"><label>Senha</label><input id="ls" type="password" autocomplete="current-password"><div id="le"></div><br><button class="btn" id="lok">Entrar</button></div>`;
+  const go = async () => {
+    const m = $("#lm").value.trim(), s = $("#ls").value; if (!m || !s) { $("#le").innerHTML = `<div class="msg er">Informe matrícula e senha.</div>`; return; }
+    $("#lok").disabled = true;
+    try { const r = await api({ acao: "login", matricula: m, senha: s });
+      if (r && r.ok) { user = { matricula: r.matricula, nome: r.nome || "", token: r.token, perms: r.perms || [] }; try { localStorage.setItem(AUTH, JSON.stringify(user)); } catch (e) {} iniciar(); return; }
+      $("#le").innerHTML = `<div class="msg er">${h((r && r.erro) || "Matrícula ou senha incorretas.")}</div>`;
+    } catch (e) { $("#le").innerHTML = `<div class="msg er">${h(e.message)}</div>`; }
+    $("#lok").disabled = false;
+  };
+  $("#lok").onclick = go; $("#ls").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+
+function telaConfig() {
+  topo("Nova devolução", true);
+  const c = S.cfg, ant = S.itens.length && !S.fim;
+  app.innerHTML = `${ant ? `<div class="card"><div class="msg in">Há uma devolução em andamento: ${S.itens.filter(v => v.st).length}/${S.itens.length} devolvidos.</div><div class="row"><button class="btn ok" id="cont">Continuar</button><button class="btn sec" id="desc">Descartar</button></div></div>` : ""}
+    <div class="card"><h2>Antes de começar</h2>
+      <label>Local de onde vem a devolução</label><div class="seg" style="flex-wrap:wrap" id="orig">${ORIGENS.map(o => `<button data-o="${h(o)}" class="${c.origem === o ? "on" : ""}" style="flex:1 1 48%">${h(o)}</button>`).join("")}</div>
+      <label>Motivo da devolução</label><input id="mot" value="${h(c.motivo)}" placeholder="Ex.: avaria, sobra, troca…" list="motl" autocomplete="off"><datalist id="motl"><option>Avaria</option><option>Sobra</option><option>Troca</option><option>Produto errado</option><option>Sem saldo</option><option>Vencido</option></datalist>
+      <label>Ordem da rota</label><div class="seg" id="ord"><button data-v="asc" class="${c.ordem === "asc" ? "on" : ""}">Menor → maior</button><button data-v="desc" class="${c.ordem === "desc" ? "on" : ""}">Maior → menor</button></div>
+      <label>Serpentina (ida e volta nos prédios)</label><div class="seg" id="serp"><button data-v="1" class="${c.serp ? "on" : ""}">Sim</button><button data-v="0" class="${!c.serp ? "on" : ""}">Não</button></div></div>
+    <div class="card"><h2>Bipar produtos</h2><div id="bs" class="mt"></div>
+      <div class="row" style="margin-top:8px"><input id="cod" inputmode="numeric" autocomplete="off" placeholder="Bipe ou digite o código" style="flex:3"><button class="btn sec" id="cam" style="flex:1;padding:10px">📷</button></div>
+      <div id="ult"></div><div id="lista"></div></div>
+    <div style="position:sticky;bottom:calc(8px + env(safe-area-inset-bottom))"><button class="btn lj" id="ini">Iniciar devolução</button></div>`;
+  $("#orig").onclick = e => { const b = e.target.closest("button"); if (!b) return; c.origem = b.dataset.o; $("#orig").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#ord").onclick = e => { const b = e.target.closest("button"); if (!b) return; c.ordem = b.dataset.v; $("#ord").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); desenharLista(); };
+  $("#serp").onclick = e => { const b = e.target.closest("button"); if (!b) return; c.serp = b.dataset.v === "1"; $("#serp").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); desenharLista(); };
+  $("#mot").oninput = () => { c.motivo = $("#mot").value; };
+  if (ant) { $("#cont").onclick = () => telaRota(); $("#desc").onclick = () => { if (confirm("Descartar a devolução em andamento?")) { S = { cfg: { motivo: "", origem: "", ordem: "asc", serp: false }, itens: [], i: 0, id: null, inicio: "", invalidos: [], fim: false }; guardar(); telaConfig(); } }; }
+  $("#bs").textContent = base ? `8022 carregada: ${idx.porProd.size.toLocaleString("pt-BR")} produtos · atualizada ${quando(base.t)}` : "";
+  const add = txt => {
+    const cods = String(txt || "").split(/[\s,;]+/).filter(x => /^\d+$/.test(x)); let ult = "";
+    cods.forEach(cd => {
+      const v = resolver(cd);
+      if (!v) { if (!S.invalidos.includes(cd)) S.invalidos.push(cd); ult = `<div class="msg er">✖ ${h(cd)} não existe na 8022 (nível 1)</div>`; bip(false); vibra([80, 40, 80]); return; }
+      if (S.itens.some(x => sem0(x.cod) === sem0(v.cod))) { ult = `<div class="msg in">${h(v.cod)} já está na lista</div>`; bip(false); return; }
+      S.itens.push(v); ult = `<div class="msg ok">✔ ${h(v.cod)} — <b>${h(v.end)}</b><br><span class="mt">${h(v.desc)}</span></div>`; bip(true); vibra(40);
+    });
+    $("#ult").innerHTML = ult; guardar(); desenharLista();
+  };
+  window._addCod = add;
+  $("#cod").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add($("#cod").value); $("#cod").value = ""; } };
+  $("#cam").onclick = () => abrirCamera(add);
+  $("#ini").onclick = () => {
+    if (!c.origem) return alert("Escolha o local de onde vem a devolução.");
+    if (!c.motivo.trim()) return alert("Informe o motivo da devolução.");
+    if (!S.itens.length) return alert("Bipe ao menos um produto.");
+    S.itens = ordenar(S.itens, c.ordem, c.serp).map(v => Object.assign(v, { st: 0 })); S.i = 0; S.fim = false;
+    S.id = "D" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); S.inicio = new Date().toTimeString().slice(0, 8); S.cfg.motivo = c.motivo.trim();
+    agendarSalvar(false); telaRota();
+  };
+  desenharLista();
+}
+function desenharLista() {
+  const box = $("#lista"); if (!box) return;
+  const ord = ordenar(S.itens, S.cfg.ordem, S.cfg.serp);
+  box.innerHTML = `<div class="mt" style="margin:8px 0">${S.itens.length} produto(s) · ${new Set(S.itens.map(v => v.rua)).size} rua(s)${S.invalidos.length ? ` · <span style="color:var(--er)">${S.invalidos.length} inválido(s)</span>` : ""}</div>` +
+    ord.map((v, i) => `<div class="item"><span class="tag">${i + 1}</span><div><b>${h(v.end)}</b><div class="mt">${h(v.cod)} · ${h(v.desc)}</div></div><button class="x" data-rm="${h(v.cod)}">✕</button></div>`).join("");
+  box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.itens = S.itens.filter(v => v.cod !== b.dataset.rm); guardar(); desenharLista(); });
+}
+
+/* ---- câmera (BarcodeDetector, quando o aparelho suporta) ---- */
+async function abrirCamera(add) {
+  if (!("BarcodeDetector" in window)) return alert("Este aparelho não lê código de barras pela câmera. Use o leitor ou digite o código.");
+  let stream, rodando = true;
+  const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div><h2>Aponte para o código de barras</h2><video playsinline muted></video><div class="mt" id="cs">Iniciando a câmera…</div><br><button class="btn sec" id="cf">Fechar</button></div>`; document.body.appendChild(m);
+  const fecha = () => { rodando = false; try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {} m.remove(); };
+  $("#cf", m).onclick = fecha;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("video", m); v.srcObject = stream; await v.play();
+    const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "itf", "upc_a", "upc_e"] }); let ultimo = "", tm = 0;
+    $("#cs", m).textContent = "Pronto. Cada código lido entra na lista.";
+    const loop = async () => { if (!rodando) return;
+      try { const r = await det.detect(v); if (r.length) { const cd = r[0].rawValue; if (cd !== ultimo || Date.now() - tm > 2500) { ultimo = cd; tm = Date.now(); add(cd); } } } catch (e) {}
+      setTimeout(loop, 220); };
+    loop();
+  } catch (e) { $("#cs", m).textContent = "Não consegui abrir a câmera (permissão negada?)."; }
+}
+
+function telaRota() {
+  topo("Devolução em andamento", true); S.fim = false;
+  const it = S.itens, n = it.length;
+  if (S.i < 0) S.i = 0; if (S.i > n - 1) S.i = n - 1;
+  const v = it[S.i], ant = it[S.i - 1], prox = it[S.i + 1], dev = it.filter(x => x.st).length;
+  app.innerHTML = `<div class="run">
+    <div class="row" style="align-items:center"><div><b>${dev}/${n}</b> devolvidos · <span class="mt">${h(S.cfg.origem)}</span></div><button class="btn sec" id="lst" style="padding:8px">Listagem</button><button class="btn sec" id="reo" style="padding:8px">Reordenar</button></div>
+    <div class="bar"><i style="width:${n ? dev / n * 100 : 0}%"></i></div>
+    <div class="stage" id="stg"><div class="etq ${v.st ? "done" : ""}" id="etq"><div class="top"><span>ROTA ${S.i + 1}/${n}</span><span>Rua ${h(v.rua)}</span></div>
+      <div class="end">${h(v.end)}</div><div><div class="cod">${h(v.cod)}</div><div class="desc">${h(v.desc)}</div></div>${v.st ? `<span class="tag ok badge">✔ devolvido</span>` : ""}</div></div>
+    <div class="nav"><div><span>◀ Anterior</span><b>${ant ? h(ant.end) + " · " + h(ant.cod) : "—"}</b></div><div><span>Próximo ▶</span><b>${prox ? h(prox.end) + " · " + h(prox.cod) : "último item"}</b></div></div>
+    <div class="mt" style="text-align:center">Deslize para a esquerda: devolvido e próximo · para a direita: item anterior</div>
+    <div class="row"><button class="btn sec" id="vol" ${S.i === 0 ? "disabled" : ""}>◀ Voltar</button><button class="btn ok" id="prx" style="flex:2">${S.i === n - 1 ? "Devolvido ✔ e finalizar" : "Devolvido ▶"}</button></div>
+    <div class="mt" id="nuvem" style="text-align:center">${h(estadoNuvem)}</div>
+    <button class="btn sec" id="pau">Pausar (guardar e sair)</button></div>`;
+  const stg = $("#stg"), etq = $("#etq");
+  const avancar = () => { const atual = S.itens[S.i]; if (!atual.st) { atual.st = 1; vibra(60); bip(true); }
+    etq.classList.add("flash"); etq.style.transform = "translateX(-110%)"; etq.style.opacity = "0";
+    agendarSalvar(false);
+    setTimeout(() => { if (S.i >= S.itens.length - 1) { telaFim(); } else { S.i++; guardar(); telaRota(); } }, 200); };
+  const voltar = () => { if (S.i === 0) return; etq.style.transform = "translateX(110%)"; etq.style.opacity = "0"; setTimeout(() => { S.i--; guardar(); telaRota(); }, 200); };
+  $("#prx").onclick = avancar; $("#vol").onclick = voltar;
+  let x0 = null, y0 = 0, dx = 0;
+  stg.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; etq.style.transition = "none"; }, { passive: true });
+  stg.addEventListener("touchmove", e => { if (x0 === null) return; dx = e.touches[0].clientX - x0; if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx) * 1.5) return; etq.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; etq.style.opacity = String(1 - Math.min(.6, Math.abs(dx) / 500)); }, { passive: true });
+  stg.addEventListener("touchend", () => { if (x0 === null) return; etq.style.transition = ""; const d = dx; x0 = null;
+    if (d < -80) avancar(); else if (d > 80 && S.i > 0) voltar(); else { etq.style.transform = ""; etq.style.opacity = ""; } });
+  $("#lst").onclick = modalLista; $("#reo").onclick = modalReordenar;
+  $("#pau").onclick = () => { guardar(); enviar(false); telaConfig(); };
+}
+function modalLista() {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div><h2>Listagem (${S.itens.filter(v => v.st).length}/${S.itens.length})</h2><div class="lst">${S.itens.map((v, i) => `<div class="item ${i === S.i ? "cur" : ""}" data-i="${i}"><span class="tag ${v.st ? "ok" : ""}">${v.st ? "✔" : i + 1}</span><div><b>${h(v.end)}</b><div class="mt">${h(v.cod)} · ${h(v.desc)}</div></div></div>`).join("")}</div><br><button class="btn sec" id="mf">Fechar</button></div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { const it = e.target.closest("[data-i]"); if (it) { S.i = Number(it.dataset.i); m.remove(); guardar(); telaRota(); } else if (e.target === m || e.target.id === "mf") m.remove(); };
+  const cur = $(".cur", m); if (cur) cur.scrollIntoView({ block: "center" });
+}
+function modalReordenar() {
+  const m = document.createElement("div"); m.className = "modal"; const c = S.cfg;
+  m.innerHTML = `<div><h2>Reordenar o que falta</h2><p class="mt">Os itens já devolvidos ficam como estão; o restante é refeito na nova ordem.</p>
+    <label>Ordem da rota</label><div class="seg" id="o2"><button data-v="asc" class="${c.ordem === "asc" ? "on" : ""}">Menor → maior</button><button data-v="desc" class="${c.ordem === "desc" ? "on" : ""}">Maior → menor</button></div>
+    <label>Serpentina</label><div class="seg" id="s2"><button data-v="1" class="${c.serp ? "on" : ""}">Sim</button><button data-v="0" class="${!c.serp ? "on" : ""}">Não</button></div><br>
+    <div class="row"><button class="btn sec" id="mf">Cancelar</button><button class="btn" id="mok">Aplicar</button></div></div>`;
+  document.body.appendChild(m); let o = c.ordem, sp = c.serp;
+  $("#o2", m).onclick = e => { const b = e.target.closest("button"); if (!b) return; o = b.dataset.v; $("#o2", m).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#s2", m).onclick = e => { const b = e.target.closest("button"); if (!b) return; sp = b.dataset.v === "1"; $("#s2", m).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#mf", m).onclick = () => m.remove();
+  $("#mok", m).onclick = () => { c.ordem = o; c.serp = sp; const feitos = S.itens.filter(v => v.st), falta = ordenar(S.itens.filter(v => !v.st), o, sp);
+    S.itens = feitos.concat(falta); S.i = Math.min(feitos.length, S.itens.length - 1); agendarSalvar(false); m.remove(); telaRota(); };
+}
+async function telaFim() {
+  const n = S.itens.length, dev = S.itens.filter(v => v.st).length;
+  if (dev < n && !confirm(`Ainda faltam ${n - dev} item(ns) sem marcar como devolvido. Finalizar assim mesmo?`)) { S.i = Math.max(0, S.itens.findIndex(v => !v.st)); telaRota(); return; }
+  topo("Devolução finalizada", true); S.fim = true; guardar();
+  app.innerHTML = `<div class="card" style="text-align:center"><h2>✔ Devolução finalizada</h2><p><b>${dev}/${n}</b> item(ns) devolvido(s)</p><p class="mt">${h(S.cfg.origem)} · ${h(S.cfg.motivo)}</p><div id="nuvem" class="msg in">Salvando no histórico…</div><button class="btn" id="nova">Nova devolução</button></div>`;
+  await enviar(true); const el = $("#nuvem"); if (el) { el.textContent = estadoNuvem || "Salvo"; el.className = "msg " + (estadoNuvem.startsWith("✔") ? "ok" : "er"); }
+  $("#nova").onclick = () => { S = { cfg: { motivo: "", origem: "", ordem: S.cfg.ordem, serp: S.cfg.serp }, itens: [], i: 0, id: null, inicio: "", invalidos: [], fim: false }; guardar(); telaConfig(); };
+}
+async function telaHistorico() {
+  topo("Histórico de devoluções", false); $("#b-hist").style.display = "none";
+  app.innerHTML = `<div class="card"><button class="btn sec" id="vl">◀ Voltar</button></div><div class="card" id="hl">Carregando…</div>`;
+  $("#vl").onclick = () => (S.itens.length && !S.fim ? telaRota() : telaConfig());
+  try {
+    const r = await api({ acao: "lanc_devolucao_listar" });
+    if (!r || !r.ok) { $("#hl").innerHTML = `<div class="msg er">${h((r && r.erro) || "Não foi possível carregar.")}</div>`; return; }
+    $("#hl").innerHTML = r.itens.length ? r.itens.map(x => `<div class="item" data-id="${h(x.id)}" style="cursor:pointer"><div><b>${h(x.data)} ${h(x.inicio)}</b> · ${h(x.origem)}<div class="mt">${h(x.motivo)} · ${x.devolvidos}/${x.total} devolvidos</div></div><span class="tag ${x.status === "FINALIZADA" ? "ok" : ""}" style="margin-left:auto">${x.status === "FINALIZADA" ? "finalizada" : "em andamento"}</span></div>`).join("") : `<div class="mt">Você ainda não fez devoluções por aqui.</div>`;
+    $("#hl").onclick = async e => { const it = e.target.closest("[data-id]"); if (!it) return;
+      const d = await api({ acao: "lanc_devolucao_listar", id: it.dataset.id, detalhe: true }).catch(() => null);
+      const x = d && d.ok && d.itens[0]; if (!x) return alert("Não consegui abrir os detalhes.");
+      const linhas = String(x.itens || "").split(";").filter(Boolean).map(s => s.split("|"));
+      const m = document.createElement("div"); m.className = "modal";
+      m.innerHTML = `<div><h2>${h(x.origem)}</h2><p class="mt">${h(x.data)} ${h(x.inicio)}${x.fim ? " → " + h(x.fim) : ""} · ${h(x.motivo)} · ${h(x.ordem)}${x.serpentina === "SIM" ? " · serpentina" : ""}</p>${linhas.map((l, i) => `<div class="item"><span class="tag ${l[2] === "1" ? "ok" : ""}">${l[2] === "1" ? "✔" : i + 1}</span><div><b>${h(l[1])}</b><div class="mt">${h(l[0])}</div></div></div>`).join("")}<br><button class="btn sec" id="mf">Fechar</button></div>`;
+      document.body.appendChild(m); m.onclick = ev => { if (ev.target === m || ev.target.id === "mf") m.remove(); }; };
+  } catch (e) { $("#hl").innerHTML = `<div class="msg er">${h(e.message)}</div>`; }
+}
+
+async function iniciar() {
+  if (!user) return telaLogin();
+  if (!temPermissao()) { topo("Devolução STA"); app.innerHTML = `<div class="card"><div class="msg er">Seu acesso não inclui <b>Lançamentos &gt; Devolução de Mercadorias</b>. Peça ao administrador em Acessos.</div><button class="btn sec" onclick="sair()">Sair</button></div>`; return; }
+  topo("Devolução STA", true);
+  app.innerHTML = `<div class="card"><div class="msg in">Carregando a base 8022…</div></div>`;
+  const r = await carregarBase(false);
+  if (!r.ok) { app.innerHTML = `<div class="card"><div class="msg er">Não foi possível carregar a 8022: ${h(r.erro)}</div><button class="btn" id="tn">Tentar de novo</button></div>`; $("#tn").onclick = iniciar; return; }
+  if (S.itens.length && S.id && !S.fim && S.itens.some(v => v.st !== undefined) && S.id) { /* sessão em andamento */ }
+  telaConfig();
+  if (r.aviso) { const d = document.createElement("div"); d.className = "msg in"; d.textContent = r.aviso; app.prepend(d); }
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+iniciar();
+</script>
+</body>
+</html>

@@ -4,9 +4,15 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.31.0";
+const APP_VERSAO = "2.32.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.32.0", data:"2026-11-30", titulo:"Devolução de mercadorias pelo celular", itens:[
+    "Nova página para o celular (devolucao_movel.html): o funcionário entra com matrícula e senha, informa o local (Gaiola Adega, Gaiola Expedição, Devolução Externa ou Sem Saldo) e o motivo, bipa os códigos de barras (leitor ou câmera) e o sistema acha o endereço na 8022 e monta a rota.",
+    "Na devolução, a tela mostra o cartão do item no mesmo formato da etiqueta, o item anterior e o próximo. Deslizar o dedo para a esquerda marca como devolvido e vai ao próximo; deslizar para a direita volta ao anterior. Há botão de listagem e de reordenar (menor → maior, maior → menor, serpentina) que refaz o que ainda falta.",
+    "Cada devolução gera histórico (aba DEVOLUCOES da planilha): quem fez, local, motivo, ordem e item a item o que foi devolvido. O histórico aparece na página do celular e em Lançamentos > Devolução de Mercadorias.",
+    "Atenção: reimplantar o Apps Script (apps_script_nucleo.gs) e dar a quem for usar o acesso Lançamentos > Devolução de Mercadorias."
+  ]},
   { v:"2.31.0", data:"2026-11-30", titulo:"Comissão: qualidade geral e blocos de pivôs", itens:[
     "O % de desconto da comissão passa a ser a qualidade geral do mês: média simples entre a qualidade das ruas e a dos retornos (antes ponderava pelo número de auditorias). Vale para o repositor e para a média da equipe.",
     "Novo bloco \"Blocos de pivôs\" nos parâmetros da Comissão: cadastre o bloco (rua inicial e final) e os códigos dos pivôs. O desconto do pivô passa a usar a qualidade das ruas do bloco dele no mês. Sem auditoria no bloco, vale a qualidade geral."
