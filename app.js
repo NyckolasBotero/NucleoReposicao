@@ -3184,6 +3184,7 @@ const Commission = {
     if(fator===null) regra += " — sem auditoria no período (comissão integral)";
     else if(P.faixasQualidade==="SIM" && fator===0) regra += ` — qualidade geral ${fmtNum(qualidade,1)}% (<50%): comissão zerada`;
     else if(P.faixasQualidade==="SIM" && fator===0.5) regra += ` — qualidade geral ${fmtNum(qualidade,1)}% (50-69%): metade da comissão`;
+    else if(e.bloco) regra += ` — pivô, qualidade do bloco ${e.bloco} (ruas ${e.blocoRuas}) ${fmtNum(qualidade,1)}%: fica ${fmtNum(fator*100,1)}% da comissão`;
     else regra += ` — qualidade geral ${fmtNum(qualidade,1)}%${e.qualRuas!=null && e.qualRet!=null ? ` (ruas ${fmtNum(e.qualRuas,1)}% · retornos ${fmtNum(e.qualRet,1)}%)` : ""}: fica ${fmtNum(fator*100,1)}% da comissão`;
     const posQualidade = aplicar ? comissaoComDesconto : comissaoBase;
     if(fatFat!==1) regra += ` — faturamento ×${fmtNum(fatFat,4)}`;
@@ -3234,6 +3235,7 @@ const Commission = {
     const qualidadePorRep = (qIni && qFim) ? AuditOnline.qualidadePorRepositorNoIntervalo(qIni, qFim) : new Map();
     const mediaEquipe = (qIni && qFim) ? ComissaoResumo.qualidadeComFallback(qIni, qFim).geral.q : null;
     // retornos por repositor no mesmo período (acuracidade = (auditados − erros) ÷ auditados)
+    const blocosQ = new Map();
     const retornoPorRep = new Map();
     try{ if(qIni && qFim && window.RetornoQ && RetornoQ.dados) RetornoQ.calcular(qIni, qFim).reps.forEach(x=> retornoPorRep.set(x.codKey, x)); }catch(err){}
 
@@ -3242,17 +3244,30 @@ const Commission = {
       const missoesOs = missaoInfo ? missaoInfo.totalOs : 0;
       const pontos = considerarMissoes ? (e.producao + missoesOs) : e.producao;
       const qInfo = qualidadePorRep.get(e.codKey);
-      // QUALIDADE GERAL do repositor = ruas e retornos juntos (ponderados pelo nº de auditorias); é o que sobra da comissão
+      // QUALIDADE GERAL do repositor = média simples entre ruas e retornos do mês; é o que sobra da comissão (pivô: qualidade do bloco)
       const qRuas = qInfo && qInfo.qualidadeMedia!==null ? qInfo.qualidadeMedia : null, nRuas = qInfo ? (qInfo.auditorias||0) : 0;
       const rx = retornoPorRep.get(e.codKey), qRet = rx && rx.acuracidade!=null ? rx.acuracidade : null, nRet = rx ? (rx.auditados||0) : 0;
       let qualidade = null;
-      if(qRuas!==null && qRet!==null && (nRuas+nRet)>0) qualidade = (qRuas*nRuas + qRet*nRet)/(nRuas+nRet);
+      if(qRuas!==null && qRet!==null) qualidade = (qRuas + qRet)/2;      // média simples entre ruas e retornos do mês
       else if(qRuas!==null) qualidade = qRuas; else if(qRet!==null) qualidade = qRet;
+      // PIVÔ: o desconto vem da qualidade do BLOCO de ruas dele (Parâmetros da Comissão > Blocos de pivôs)
+      let bloco = null, blocoInfo = null;
+      const bk = (P.blocosPivo||[]).find(b=> (b.cods||"").split(/[^0-9]+/).filter(Boolean).indexOf(ComissaoCalc.digits(e.cod)) >= 0);
+      if(bk && qIni && qFim){
+        const ck = bk.nome+"|"+bk.ruaIni+"|"+bk.ruaFim;
+        if(!blocosQ.has(ck)){
+          const a = Number(bk.ruaIni), z = Number(bk.ruaFim);
+          const rs = (AuditOnline.rows||[]).filter(r=>{ const d=dateOnly(r.data); if(d<qIni || d>qFim) return false; const n = Number(String(r.rua).replace(/\D/g,"")); return n>=a && n<=z; });
+          blocosQ.set(ck, rs.length ? AuditOnline.qualidadeDe(rs) : null);
+        }
+        const qb = blocosQ.get(ck);
+        if(qb!==null && qb!==undefined){ qualidade = qb; bloco = bk.nome || "sem nome"; blocoInfo = bk; }
+      }
       // sem auditoria do repositor no período: aplica a média da equipe (do período; se não houver, a média dos últimos meses)
       let qualidadeEstimada = false;
       if(qualidade===null && mediaEquipe!==null){ qualidade = mediaEquipe; qualidadeEstimada = true; }
 
-      const base = { ...e, missoesOs, pontos, qualidade, qualidadeEstimada, qualRuas:qRuas, qualRet:qRet };
+      const base = { ...e, missoesOs, pontos, qualidade, qualidadeEstimada, qualRuas:qRuas, qualRet:qRet, bloco, blocoRuas: blocoInfo ? (blocoInfo.ruaIni+" a "+blocoInfo.ruaFim) : "" };
       return { ...base, ...this.valorRep(base, pontos, P, fatFat) };
     }).sort((a,b)=>b.comissaoTotal-a.comissaoTotal);
   }

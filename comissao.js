@@ -24,6 +24,7 @@ const ComissaoParams = {
       teto: 15000, metaFaturamento: 100000000, pontosMinimos: 660, valorFixoAbaixo: 300,
       auditor:    { cod:"", valorAudit:0.5, bonusNC:0, metaAuditorias:0, pctSeNaoBater:30, faixas:[{ min:0, max:49.99, value:0 }, { min:50, max:100, value:0 }] },
       recuperacao:{ cod:"", valorItem:0, metaItens:0, pctSeNaoBater:30, motivo:"RECUPERADO (REP) STO", extras:[] },
+      blocosPivo: [], // [{ nome, ruaIni, ruaFim, cods:"123, 456" }]  pivôs: desconto de qualidade vem do bloco de ruas
       fixos: [],      // [{ cod, tipo, valor }]  comissão fixa por código
       excecoes: []    // códigos que não contam como repositor (nem na meta do quadro)
     };
@@ -283,11 +284,8 @@ const ComissaoResumo = {
     }
     return { ruas, ret, geral:{ q: this.junta(ret, ruas), n: ruas.n + ret.n } };
   },
-  /** qualidade geral = ruas e retornos juntos, ponderados pelo nº de auditorias de cada um (sem contagem, média simples) */
-  junta(a, b){
-    if(a.q!=null && b.q!=null && (a.n||0)+(b.n||0) > 0) return (a.q*(a.n||0) + b.q*(b.n||0))/((a.n||0)+(b.n||0));
-    return this.media(a.q, b.q);
-  },
+  /** qualidade geral = média simples entre a qualidade das ruas e a dos retornos do mês */
+  junta(a, b){ return this.media(a.q, b.q); },
   media(a, b){ const v = [a,b].filter(x=>x!=null); return v.length ? v.reduce((s,x)=>s+x,0)/v.length : null; },
   /** período do mês atual (referência da tela) até a última data com dados */
   periodoMesAtual(){
@@ -446,6 +444,7 @@ const ComissaoParamsUI = {
   modelos: {
     bands: ()=>({ min:0, max:0, value:0, active:true }),
     exceptions: ()=>({ codigo:"", nome:"", valuePerPoint:0.4, active:true }),
+    blocosPivo: ()=>({ nome:"", ruaIni:"", ruaFim:"", cods:"" }),
     fixos: ()=>({ cod:"", tipo:"Líder", valor:0 }),
     excecoes: ()=>"",
     "auditor.faixas": ()=>({ min:0, max:0, value:0 }),
@@ -494,6 +493,7 @@ const ComissaoParamsUI = {
       #comissao-params .cp-row.bands{grid-template-columns:1fr 1fr 1fr 74px 36px}
       #comissao-params .cp-row.exc{grid-template-columns:110px minmax(120px,1.4fr) 1fr 74px 36px}
       #comissao-params .cp-row.fix{grid-template-columns:110px minmax(120px,1.4fr) 1fr 1fr 36px}
+      #comissao-params .cp-row.blk{grid-template-columns:minmax(110px,1fr) 90px 90px minmax(140px,1.6fr) 36px}
       #comissao-params .cp-row.ex1{grid-template-columns:110px minmax(120px,1fr) 36px}
       #comissao-params .cp-row.faixa{grid-template-columns:1fr 1fr 1fr 36px}
       #comissao-params .cp-row.man{grid-template-columns:minmax(160px,1.6fr) 1fr 36px}
@@ -547,6 +547,7 @@ const ComissaoParamsUI = {
     const rowBand = (b,i)=>`<div class="cp-row bands">${this.inp(`bands.${i}.min`,b.min)}${this.inp(`bands.${i}.max`,b.max)}${this.inp(`bands.${i}.value`,b.value,{step:0.01,pre:"R$"})}${ativa(`bands.${i}.active`)}${xbtn(`bands.${i}`)}</div>`;
     const rowExc = (x,i)=>`<div class="cp-row exc">${this.inp(`exceptions.${i}.codigo`,x.codigo,{t:"text",re:1,ph:"código"})}${this.nomeTag(x.codigo)}${this.inp(`exceptions.${i}.valuePerPoint`,x.valuePerPoint,{step:0.01,pre:"R$"})}${ativa(`exceptions.${i}.active`)}${xbtn(`exceptions.${i}`)}</div>`;
     const rowFix = (f,i)=>`<div class="cp-row fix">${this.inp(`fixos.${i}.cod`,f.cod,{t:"text",re:1,ph:"código"})}${this.nomeTag(f.cod)}${this.inp(`fixos.${i}.tipo`,f.tipo,{t:"text",ph:"Ex.: Líder"})}${this.inp(`fixos.${i}.valor`,f.valor,{step:0.01,pre:"R$"})}${xbtn(`fixos.${i}`)}</div>`;
+    const rowBlk = (b,i)=>`<div class="cp-row blk">${this.inp(`blocosPivo.${i}.nome`,b.nome,{t:"text",ph:"Ex.: Bloco A"})}${this.inp(`blocosPivo.${i}.ruaIni`,b.ruaIni,{step:1})}${this.inp(`blocosPivo.${i}.ruaFim`,b.ruaFim,{step:1})}${this.inp(`blocosPivo.${i}.cods`,b.cods,{t:"text",ph:"códigos dos pivôs, separados por vírgula"})}${xbtn(`blocosPivo.${i}`)}</div>`;
     const rowEx = (c,i)=>`<div class="cp-row ex1">${this.inp(`excecoes.${i}`,c,{t:"text",re:1,ph:"código"})}${this.nomeTag(c)}${xbtn(`excecoes.${i}`)}</div>`;
     const rowFx = (f,i)=>`<div class="cp-row faixa">${this.inp(`auditor.faixas.${i}.min`,f.min,{step:0.01,suf:"%"})}${this.inp(`auditor.faixas.${i}.max`,f.max,{step:0.01,suf:"%"})}${this.inp(`auditor.faixas.${i}.value`,f.value,{step:0.01,pre:"R$"})}${xbtn(`auditor.faixas.${i}`)}</div>`;
     const a = d.auditor, r = d.recuperacao;
@@ -567,7 +568,7 @@ const ComissaoParamsUI = {
           ${fld("Valor fixo abaixo da mínima", this.inp("valorFixoAbaixo", d.valorFixoAbaixo, {step:0.01, pre:"R$"}))}
           ${fld("Meta de faturamento", this.inp("metaFaturamento", d.metaFaturamento, {step:1000, pre:"R$"}))}
         </div>
-        <p class="cp-hint">Qualidade geral (ruas e retornos juntos): com “Usar faixas de qualidade?” em Não, ela é o % da comissão que o repositor recebe (ex.: 85% paga 85% do valor); em Sim, vale a regra por faixas: abaixo de 50% zera · 50–69% paga metade · 70% ou mais paga o % da qualidade. Com menos de ${fmtNum(d.pontosMinimos)} O.S. no mês o repositor recebe R$ ${fmtNum(d.valorFixoAbaixo,2)} fixo, com desconto de qualidade e ajuste de faturamento como os demais.</p>`)}
+        <p class="cp-hint">Qualidade geral (média simples entre ruas e retornos do mês; pivôs usam a qualidade do bloco de ruas): com “Usar faixas de qualidade?” em Não, ela é o % da comissão que o repositor recebe (ex.: 85% paga 85% do valor); em Sim, vale a regra por faixas: abaixo de 50% zera · 50–69% paga metade · 70% ou mais paga o % da qualidade. Com menos de ${fmtNum(d.pontosMinimos)} O.S. no mês o repositor recebe R$ ${fmtNum(d.valorFixoAbaixo,2)} fixo, com desconto de qualidade e ajuste de faturamento como os demais.</p>`)}
 
       ${sec("Faixas de Pontuação", "Valor pago por ponto em cada faixa", `
         <div class="cp-rows">
@@ -613,6 +614,10 @@ const ComissaoParamsUI = {
             ${quem}
           </div>
         </div>`)}
+
+      ${sec("Blocos de pivôs", "O desconto de qualidade do pivô é a qualidade das ruas do bloco dele no mês", `
+        ${(d.blocosPivo||[]).length ? `<div class="cp-rows"><div class="cp-row head blk"><span>Bloco</span><span>Rua inicial</span><span>Rua final</span><span>Códigos dos pivôs</span><span></span></div>${(d.blocosPivo||[]).map(rowBlk).join("")}</div>` : `<p class="small-muted" style="margin:0">Nenhum bloco cadastrado: os pivôs usam a qualidade geral como os demais.</p>`}
+        <button type="button" class="btn btn-outline btn-sm cp-add" data-add="blocosPivo">+ Adicionar bloco</button>`)}
 
       ${sec("Comissão fixa por código", "Ex.: Líder. Esses códigos ficam fora da pontuação e da meta do quadro", `
         ${d.fixos.length ? `<div class="cp-rows"><div class="cp-row head fix"><span>Código</span><span>Nome</span><span>Tipo</span><span>Valor</span><span></span></div>${d.fixos.map(rowFix).join("")}</div>` : `<p class="small-muted" style="margin:0">Nenhuma comissão fixa cadastrada.</p>`}

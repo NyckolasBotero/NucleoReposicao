@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.30.0";
+const APP_VERSAO = "2.31.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.31.0", data:"2026-11-30", titulo:"Comissão: qualidade geral e blocos de pivôs", itens:[
+    "O % de desconto da comissão passa a ser a qualidade geral do mês: média simples entre a qualidade das ruas e a dos retornos (antes ponderava pelo número de auditorias). Vale para o repositor e para a média da equipe.",
+    "Novo bloco \"Blocos de pivôs\" nos parâmetros da Comissão: cadastre o bloco (rua inicial e final) e os códigos dos pivôs. O desconto do pivô passa a usar a qualidade das ruas do bloco dele no mês. Sem auditoria no bloco, vale a qualidade geral."
+  ]},
   { v:"2.30.0", data:"2026-11-30", titulo:"Painel TV, WhatsApp do refeitório, senha, voltar e avaria", itens:[
     "Painel TV: o quadro completo só mostra quem tem pontuação maior que 0 no mês em destaque, e em Parâmetros > Painel TV há o bloco \"Quem aparece no painel\" para marcar quais cargos do quadro entram no ranking.",
     "Refeitório: na tela Lista do setor, os botões \"Copiar para WhatsApp\" e \"Enviar no WhatsApp\" geram a lista de almoço do dia, por setor, já formatada.",
