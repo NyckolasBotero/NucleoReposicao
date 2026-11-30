@@ -14,6 +14,7 @@ const PainelTV = {
     colunas:{ media3:true, mesAnt:true, mesAtu:true, proj:true, ritmo:true },
     ritmoSemana:true, ritmoMes:true,
     sequenciaMin:2,
+    cargos:[],                      // cargos do quadro que aparecem (vazio = só Repositores)
     fundo:"aurora", velocidade:3,
     cores:{ preset:"azul", c0:"#0a1f3f", c1:"#2a63b8", c2:"#f28c28" },
     pulso1:true,
@@ -77,9 +78,18 @@ const PainelTV = {
     });
     return mp;
   },
+  normCargo(c){ return String(c==null ? "" : c).trim().replace(/\s+/g," ").toUpperCase(); },
+  /** cargos distintos do quadro atual (texto da coluna CARGO) com a quantidade de pessoas */
+  cargosDoQuadro(){
+    const team = APP_STATE.currentTeam, m = new Map();
+    ((team && team.members) || []).forEach(x=>{ const k = this.normCargo(x.cargoRaw || x.cargo); if(k) m.set(k, (m.get(k)||0)+1); });
+    return Array.from(m.entries()).sort((a,b)=>b[1]-a[1]);
+  },
   /** quem entra no ranking: o quadro atual (repositores, quando o cargo está disponível) */
   permitidos(){
     const team = APP_STATE.currentTeam; if(!team || !team.members) return null;
+    const esc = (this.cfgAtual().cargos || []).map(x=>this.normCargo(x)).filter(Boolean);
+    if(esc.length) return new Set(team.members.filter(m=> esc.indexOf(this.normCargo(m.cargoRaw || m.cargo)) >= 0).map(m=>m.codKey));
     const so = typeof commissionOnlyRepositor === "undefined" ? true : !!commissionOnlyRepositor;
     return new Set(team.members.filter(m=> !team.cargoDisponivel || !so || m.cargo === "REPOSITOR").map(m=>m.codKey));
   },
@@ -133,7 +143,7 @@ const PainelTV = {
     });
     linhas.forEach(l=>{ l.iAnt = this.idx(l.pAnt, l.qAnt); l.i3 = this.idx(l.p3, l.q3); l.iAtu = this.idx(l.pAtu, l.qAtu); });
     const top = (campo, ind)=> linhas.filter(l=>l[campo] > 0).sort((x,y)=>y[ind]-x[ind] || y[campo]-x[campo]).slice(0,3);
-    const tabela = linhas.filter(l=> l.pAtu>0 || l.pAnt>0 || l.p3>0).sort((x,y)=>y.iAtu-x.iAtu || y.pAtu-x.pAtu);
+    const tabela = linhas.filter(l=> (usaAtual ? l.pAtu : l.pAnt) > 0).sort((x,y)=>y.iAtu-x.iAtu || y.pAtu-x.pAtu);
     const pod = usaAtual ? top("pAtu","iAtu") : top("pAnt","iAnt");
     const medal = new Map(); pod.forEach((l,i)=> medal.set(l.cod, i+1));
     // sequência: meses seguidos no top 3 (conta o mês de referência e volta enquanto a pessoa continuar entre os 3)
@@ -430,6 +440,11 @@ const PainelTV = {
         <p class="small-muted">Quem ficar entre os 3 destaques por meses seguidos ganha o selo 2x, 3x, 4x... e a aura de energia na foto.</p>
       </fieldset>
 
+      <fieldset class="tvp-fs"><legend>Quem aparece no painel</legend>
+        ${(()=>{ const cs = this.cargosDoQuadro(), esc = (c.cargos||[]).map(x=>this.normCargo(x)); if(!cs.length) return `<p class="small-muted">Carregue os dados para escolher os cargos do quadro. Sem escolha, aparecem só os Repositores.</p>`;
+          return `<p class="small-muted">Marque os cargos do seu quadro que entram no ranking. Sem nenhum marcado, aparecem só os Repositores. Só entra quem tem pontuação maior que 0 no período.</p><div class="tvp-grid" id="tvp-cargos">` + cs.map(([k,n])=>`<label class="tvp-chk"><input type="checkbox" data-cargo="${h(k)}"${esc.indexOf(k)>=0 ? " checked" : ""}><span><b>${h(k)}</b><small>${n} no quadro</small></span></label>`).join("") + `</div>`; })()}
+      </fieldset>
+
       <fieldset class="tvp-fs"><legend>O que aparece no painel</legend>
         <div class="tvp-grid">
           ${chk("q", c.mostrarQualidade, "Qualidade (%)", "Desmarcado: nenhuma informação de qualidade aparece.")}
@@ -465,6 +480,7 @@ const PainelTV = {
     $("preset").addEventListener("change", custom); custom();
     $("vel").addEventListener("input", ()=>{ $("vv").textContent = $("vel").value; });
     const coletar = ()=>({
+      cargos:Array.from(pane.querySelectorAll("#tvp-cargos [data-cargo]:checked")).map(e=>e.dataset.cargo),
       destaque:$("destaque").value, criterio:$("criterio").value, sequenciaMin:Math.min(12, Math.max(2, Number($("seqmin").value)||2)),
       mostrarQualidade:$("q").checked, mostrarFotos:$("fotos").checked, mostrarTrimestre:$("tri").checked, mostrarObs:$("obs").checked,
       ritmoSemana:$("rs").checked, ritmoMes:$("rm").checked,

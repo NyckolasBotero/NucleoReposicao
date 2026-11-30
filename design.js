@@ -71,6 +71,10 @@ const Icons = {
     plus: '<path d="M12 5v14M5 12h14"/>',
     trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    back: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
+    map: '<path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500"/><path d="M15 6.500V20"/>',
+    award: '<circle cx="12" cy="9" r="5.500"/><path d="m8.500 13.500-1.500 7 5-2.500 5 2.500-1.500-7"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
     dot: '<circle cx="12" cy="12" r="2.500"/>'
   },
   svg(nome, tam){
@@ -86,7 +90,7 @@ const Icons = {
     feedbacks:"message", quadro:"users", chamada:"clipboard", auditoria:"shield", comissao:"coins", cronograma:"calendar",
     turnover:"repeat", ferias:"sun", organograma:"network",
     lfeedback:"msgplus", ladvertencia:"alertc", lsuspensao:"ban", lcoletores:"handheld", crefeitorio:"utensils", ldevolucao:"boxreturn", lavaria:"cubex", lchamada:"listcheck", lquadro:"table", lmissoes:"target",
-    lcapacidade:"battery", lferias:"plane",
+    lcapacidade:"battery", lferias:"plane", ruas:"map", lcertificado:"award", tv:"tv", parametros:"settings",
     bases:"database", acessos:"key", links:"link", versoes:"tag", alertas:"bell"
   },
   forNav(id, tam){ return this.svg(this.nav[id] || "dot", tam); },
