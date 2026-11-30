@@ -336,17 +336,44 @@ const RefeitUI = {
     box.innerHTML = `<div class="panel"><div class="adm-head"><h2 class="adm-h">Lista do setor — Refeitório</h2>
         <div class="panel-actions"><div class="filter-group" style="min-width:150px"><label for="pre-data">Ver o dia</label><input type="date" id="pre-data" value="${dsel}" min="${this.hojeIso()}"></div></div></div>
         <p class="small-muted">A lista do seu setor é fixa: a Portaria já a vê completa todos os dias, sem você enviar nada. Para mudar, <strong>exclua</strong> alguém da lista (na hora, sem autorização) ou <strong>solicite a inclusão</strong> (precisa de aprovação). Para liberar alguém só em um dia, use "Adicionar pessoa ao dia".</p>
-        <div class="panel-actions"><button type="button" class="btn btn-primary btn-sm" id="pre-add">＋ Adicionar pessoa ao dia</button><button type="button" class="btn btn-outline btn-sm" id="pre-perm">Solicitar inclusão permanente</button></div></div>
+        <div class="panel-actions"><button type="button" class="btn btn-primary btn-sm" id="pre-add">＋ Adicionar pessoa ao dia</button><button type="button" class="btn btn-outline btn-sm" id="pre-copiar" title="Copia a lista de almoço do dia para colar no WhatsApp">Copiar para WhatsApp</button><button type="button" class="btn btn-outline btn-sm" id="pre-whats" title="Abre o WhatsApp já com a lista">Enviar no WhatsApp</button><button type="button" class="btn btn-outline btn-sm" id="pre-perm">Solicitar inclusão permanente</button></div></div>
       ${cards || `<div class="panel"><div class="hint-box">Você ainda não está vinculado a nenhum setor. Peça ao administrador em Administração > Acessos.</div></div>`}`;
     document.getElementById("pre-data").addEventListener("change", e => {
       const v = e.target.value; if(!v || v < this.hojeIso()){ e.target.value = dsel; return; }
       this.dataSel = v; this.sel = {}; this.carregado = true; this.sync(false, true);
     });
     document.getElementById("pre-add").addEventListener("click", () => this.modalPontual());
+    document.getElementById("pre-copiar").addEventListener("click", () => this.copiarLista(dsel, meus, false));
+    document.getElementById("pre-whats").addEventListener("click", () => this.copiarLista(dsel, meus, true));
     document.getElementById("pre-perm").addEventListener("click", () => { this.tab = "sol"; this.desenhar(); });
     box.querySelectorAll("[data-pre-pont]").forEach(b => b.addEventListener("click", () => this.removerPontual(b.dataset.prePont)));
     box.querySelectorAll("[data-pre-rem]").forEach(b => b.addEventListener("click", () => this.removerFixo(b.dataset.preRem, b.dataset.setor, b.dataset.nome)));
     box.querySelectorAll("[data-ir-sol]").forEach(b => b.addEventListener("click", () => { this.tab = "sol"; this.desenhar(); }));
+  },
+  /** texto da lista de almoço do(s) setor(es) do gestor, no formato do WhatsApp (*negrito*) */
+  textoLista(data, setores){
+    const partes = [];
+    (setores || []).forEach(st => {
+      const k = this.norm(st);
+      const fx = this.fixos.filter(f => this.norm(f.setor) === k);
+      const doDia = this.dia.filter(r => this.norm(r.setor) === k && (r.tipo === "Pontual" || r.tipo === "Avulso"));
+      const vistos = new Set(), pess = [];
+      fx.forEach(f => { if(!vistos.has(f.cod)){ vistos.add(f.cod); pess.push({ cod:f.cod, nome:f.nome, ex:"" }); } });
+      doDia.forEach(r => { if(!vistos.has(r.cod)){ vistos.add(r.cod); pess.push({ cod:r.cod, nome:r.nome, ex:r.tipo === "Pontual" ? " (só hoje)" : " (avulso)" }); } });
+      pess.sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+      partes.push("*Almoço Refeitório STA — " + st + "*\n" + this.br(data) + " · " + pess.length + " pessoa(s)\n" +
+        (pess.length ? pess.map((x, i) => (i + 1) + ". " + x.nome + " (" + x.cod + ")" + x.ex.replace("só hoje", "só " + this.br(data))).join("\n") : "(lista vazia)"));
+    });
+    return partes.join("\n\n");
+  },
+  async copiarLista(data, setores, abrir){
+    const txt = this.textoLista(data, setores);
+    if(abrir){ window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener"); return; }
+    let ok = false;
+    try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){
+      try{ const ta = document.createElement("textarea"); ta.value = txt; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); }catch(_){}
+    }
+    toast(ok ? "Lista copiada. É só colar no WhatsApp." : "Não consegui copiar. Use o botão Enviar no WhatsApp.");
   },
   cardSetor(st, data){
     const k = this.norm(st), fx = this.fixos.filter(f => this.norm(f.setor) === k);

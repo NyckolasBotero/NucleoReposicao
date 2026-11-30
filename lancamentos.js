@@ -887,7 +887,7 @@ const LancUI = {
     const f = (v)=> (Number(v)||0).toLocaleString("pt-BR",{ minimumFractionDigits:2, maximumFractionDigits:2 });
     return `<div class="table-wrap"><table class="adm-table"><thead><tr><th>Cód.Produto</th><th>Descrição</th><th style="text-align:right">Qtd</th><th style="text-align:right">Valor</th><th>Cód.Motivo</th><th>Motivo</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td>${this.h(r.codProd||"")}</td><td>${this.h(r.descr||"")}</td><td style="text-align:right">${this.h(r.qtd||0)}</td><td style="text-align:right">${f(r.valor)}</td><td>${this.h(r.codMotivo||"")}</td><td>${this.h(r.motivo||"")}</td></tr>`).join("")}
-      </tbody></table></div>`;
+      </tbody><tfoot><tr style="font-weight:700;background:var(--gray-100,#eef2f7)"><td colspan="2">Total geral · ${rows.length} item(ns)</td><td style="text-align:right">${this.h(rows.reduce((n,r)=>n+(Number(r.qtd)||0),0))}</td><td style="text-align:right">${f(rows.reduce((n,r)=>n+(Number(r.valor)||0),0))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
   },
   dataBR(d){ return d ? (d instanceof Date ? fmtDateBR(d) : this.br(d)) : ""; },
   agoraBR(){ const d = new Date(), p = (n)=>String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; },
@@ -1084,6 +1084,7 @@ const LancUI = {
           html += `<br>` + b("acc", `Cód.Motivo ${inf.rec ? "1886" : this.h(inf.codMotivo)} → tipo definido como <strong>${this.h(novo)}</strong>`);
         } else if(inf.rec && atual === novo) html += b("acc", "Tipo: " + this.h(novo) + " (motivo 1886)");
       }
+      if(inf) html += `<div class="av-previa" style="margin-top:8px;max-height:260px;overflow:auto;border:1px solid var(--gray-200,#dfe5ec);border-radius:10px">${this.tabelaItens(inf.rows)}</div>`;
       ind.innerHTML = html;
       cf.style.display = (na === false && ja === null) ? "block" : "none";
       if(cf.style.display === "none") $$("av-conf-ck").checked = false;
@@ -1133,6 +1134,7 @@ const LancUI = {
       tipo = this.tipoPorMotivo(tipo, this.info9712(num)) || tipo;        // Cód.Motivo 1886 = Recuperado Repositor
       av.tipo = tipo;
       av.fila.unshift({ id:Date.now()+"_"+num, num, tipo, status:"fila", confirma: ind.na === false, na9712Cliente: ind.na === true });
+      av.abertos.add(num);   // depois de gravado, a linha já aparece aberta com os itens e o total
       // libera o campo na hora para o próximo código
       $$("av-num").value = ""; $$("av-ind").innerHTML = ""; $$("av-conf").style.display = "none"; $$("av-conf-ck").checked = false; $$("av-num").focus();
       lista(); rodar();

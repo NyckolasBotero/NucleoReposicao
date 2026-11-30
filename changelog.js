@@ -7,6 +7,14 @@
 const APP_VERSAO = "2.30.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.30.0", data:"2026-11-30", titulo:"Painel TV, WhatsApp do refeitório, senha, voltar e avaria", itens:[
+    "Painel TV: o quadro completo só mostra quem tem pontuação maior que 0 no mês em destaque, e em Parâmetros > Painel TV há o bloco \"Quem aparece no painel\" para marcar quais cargos do quadro entram no ranking.",
+    "Refeitório: na tela Lista do setor, os botões \"Copiar para WhatsApp\" e \"Enviar no WhatsApp\" geram a lista de almoço do dia, por setor, já formatada.",
+    "Comissão e Parâmetros agora pedem a sua senha de acesso (vale por 30 minutos nesta sessão do navegador).",
+    "Seta de voltar no cabeçalho: volta para a tela anterior, inclusive para a aba certa dos Parâmetros. Ao ir da Comissão para os Parâmetros, abre a aba Comissão (da Auditoria abre Auditoria, e assim por diante).",
+    "Ícones novos nas abas Atribuição Ruas, Certificados, Parâmetros e Painel TV.",
+    "Lançar Avaria 9712: ao digitar o número, os itens e o total geral da transação já aparecem na tela, sem clicar em Ver itens; a linha lançada também fica aberta com os itens e o total."
+  ]},
   { v:"2.30.0", data:"2026-11-24", titulo:"Novo: Indicadores > Ecommerce (STA + SIA)", itens:[
     "Nova aba Ecommerce em Indicadores, só para quem tiver a sub aba \"Ecommerce\" liberada em Administração > Acessos. O total do Ecommerce é a soma de duas origens: STA (Santa Therezinha) e SIA (tele venda), sempre mostradas separadas e somadas.",
     "Visão geral: seletor Geral · STA · SIA e período (último dia, mês atual, mês anterior, tudo). Cartões de faturamento, volumes, peso, pedidos, participação e volumes por hora, com diferença e % contra o período anterior, e gráficos de faturamento e volumes por dia (STA e SIA empilhados).",

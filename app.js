@@ -183,6 +183,7 @@ const Nav = {
   // destaca a sub aba atual e mostra o título no cabeçalho
   sync(){
     this.syncDrawer();
+    if(typeof UI!=="undefined" && UI.atualizarVoltar) UI.atualizarVoltar();
     document.querySelectorAll(".sb-item").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView && b.dataset.pane===UI.currentPane));
     document.querySelectorAll(".sb-group").forEach(g=>{ if(g.dataset.view===UI.currentView) g.classList.add("open"); g.classList.toggle("current", g.dataset.view===UI.currentView); });
     document.querySelectorAll("#main-nav .nav-btn[data-view]").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView));
@@ -4197,6 +4198,63 @@ const UI = {
   currentView: "indicadores",
   currentPane: "producao",
 
+  /* ---- histórico de telas (seta de voltar) ---- */
+  hist: [],
+  _voltando: false,
+  ORIGEM_PARAM: { comissao:"com", auditoria:"aud", feedbacks:"nc", crefeitorio:"ref" },   // de onde vem → aba dos Parâmetros que abre
+  empilhar(destinoPane){
+    if(this._voltando) return;
+    if(destinoPane === "parametros" && this.currentPane !== "parametros" && window.ParametrosUI && this.ORIGEM_PARAM[this.currentPane]){
+      ParametrosUI.aba = this.ORIGEM_PARAM[this.currentPane]; try{ localStorage.setItem("nr_param_aba", ParametrosUI.aba); }catch(e){}
+    }
+    const atual = { view:this.currentView, pane:this.currentPane, pm:(this.currentPane==="parametros" && window.ParametrosUI) ? ParametrosUI.aba : null };
+    const ult = this.hist[this.hist.length-1];
+    if(!ult || ult.view!==atual.view || ult.pane!==atual.pane) this.hist.push(atual);
+    if(this.hist.length > 40) this.hist.shift();
+    this.atualizarVoltar();
+  },
+  voltar(){
+    let e = null;
+    while(this.hist.length){ const x = this.hist.pop(); if(x.view!==this.currentView || x.pane!==this.currentPane){ e = x; break; } }
+    this.atualizarVoltar(); if(!e) return;
+    this._voltando = true;
+    try{
+      if(e.pm && window.ParametrosUI){ ParametrosUI.aba = e.pm; try{ localStorage.setItem("nr_param_aba", e.pm); }catch(_){} }
+      if(e.view !== this.currentView) this.switchView(e.view, true, e.pane); else this.switchPane(e.pane);
+    } finally { this._voltando = false; }
+    this.atualizarVoltar();
+  },
+  atualizarVoltar(){
+    const b = document.getElementById("hdr-back"); if(!b) return;
+    b.style.display = this.hist.some(x=> x.view!==this.currentView || x.pane!==this.currentPane) ? "" : "none";
+  },
+
+  /* ---- senha para abas sensíveis (Comissão e Parâmetros): a mesma senha de login do usuário ---- */
+  PROTEGIDAS: ["comissao","parametros"],
+  liberado(pane){ try{ const t = Number(sessionStorage.getItem("nr_lib_"+pane)||0); return t && (Date.now()-t) < 30*60*1000; }catch(e){ return false; } },
+  bloqueada(pane){ return this.PROTEGIDAS.indexOf(pane) >= 0 && !!Auth.user && !Auth.user.legacy && !!Auth.user.matricula && !this.liberado(pane); },
+  telaSenha(pane){
+    const el = $("#pane-"+pane); if(!el) return;
+    const nome = (this.subnavConfig[this.currentView]||[]).find(i=>i.id===pane);
+    el.innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center;"><h3 class="adm-h2">${escapeHtml(nome ? nome.label : "Área protegida")}</h3>
+      <p class="small-muted">Esta área é protegida. Digite a sua senha de acesso para continuar.</p>
+      <div class="adm-form" style="grid-template-columns:1fr;"><label>Senha<input type="password" id="lib-senha" autocomplete="current-password" style="border-radius:999px;"></label></div>
+      <div id="lib-msg"></div><div class="adm-actions" style="justify-content:center"><button class="btn btn-primary" id="lib-ok">Desbloquear</button></div></div>`;
+    const inp = $("#lib-senha"), msg = $("#lib-msg"), ok = $("#lib-ok");
+    const enviar = async ()=>{
+      const senha = inp.value; if(!senha){ msg.innerHTML = `<div class="error-box">Digite a senha.</div>`; return; }
+      ok.disabled = true; msg.innerHTML = "";
+      try{
+        const r = await Api.call({ acao:"login", matricula:Auth.user.matricula, senha });
+        if(r && r.ok){ try{ sessionStorage.setItem("nr_lib_"+pane, String(Date.now())); }catch(e){} this.renderPane(pane); return; }
+        msg.innerHTML = `<div class="error-box">Senha incorreta.</div>`; inp.value = ""; inp.focus();
+      }catch(e){ msg.innerHTML = `<div class="error-box">Não foi possível validar a senha. Tente de novo.</div>`; }
+      ok.disabled = false;
+    };
+    ok.addEventListener("click", enviar); inp.addEventListener("keydown", e=>{ if(e.key==="Enter") enviar(); });
+    setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 50);
+  },
+
   init(){
     // ativa ordenação em tabelas existentes e futuras
     _sortObs.observe(document.body, { childList:true, subtree:true });
@@ -4215,6 +4273,7 @@ const UI = {
     $("#sb-refresh").addEventListener("click", ()=> this.carregarOnline());
     $("#sb-arquivo").addEventListener("click", ()=> $("#file-input").click());
     $("#hdr-logout").addEventListener("click", ()=> Auth.logout());
+    const bk = $("#hdr-back"); if(bk) bk.addEventListener("click", ()=> this.voltar());
     $("#file-input").addEventListener("change", (e)=>{
       if(e.target.files[0]) this.handleFile(e.target.files[0]);
     });
@@ -4400,6 +4459,7 @@ const UI = {
     if(view===this.currentView && !force) return;
     const items = this.itemsFor(view);
     if(!items.length){ toast("Você não tem acesso a esta área.","error"); return; }
+    this.empilhar((pane && items.some(i=>i.id===pane)) ? pane : items[0].id);
     this.currentView = view;
     $all(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
     $all(".view").forEach(v=>v.classList.remove("active"));
@@ -4416,6 +4476,7 @@ const UI = {
 
   switchPane(pane){
     if(!Auth.can(this.currentView, pane)) return;
+    this.empilhar(pane);
     this.currentPane = pane;
     $all(".subnav-btn").forEach(b=>{
       b.classList.toggle("active", b.dataset.pane===pane);
@@ -4429,6 +4490,7 @@ const UI = {
   },
 
   renderPane(pane){
+    if(this.bloqueada(pane)){ this.telaSenha(pane); return; }
     // avaria não depende do arquivo Núcleo Reposição — sempre pode renderizar
     if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','crefeitorio','ecommerce','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
       const el = $("#pane-"+pane);
