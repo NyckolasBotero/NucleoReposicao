@@ -212,7 +212,7 @@ function telaConfig() {
       <label>Ordem da rota</label><div class="seg" id="ord"><button data-v="asc" class="${c.ordem === "asc" ? "on" : ""}">Menor → maior</button><button data-v="desc" class="${c.ordem === "desc" ? "on" : ""}">Maior → menor</button></div>
       <label>Serpentina (ida e volta nos prédios)</label><div class="seg" id="serp"><button data-v="1" class="${c.serp ? "on" : ""}">Sim</button><button data-v="0" class="${!c.serp ? "on" : ""}">Não</button></div></div>
     <div class="card"><h2>Bipar produtos</h2><div id="bs" class="mt"></div>
-      <div class="row" style="margin-top:8px"><input id="cod" inputmode="numeric" autocomplete="off" placeholder="Bipe ou digite o código" style="flex:3"><button class="btn sec" id="cam" style="flex:1;padding:10px">📷</button></div>
+      <div class="row" style="margin-top:8px"><input id="cod" inputmode="none" autocomplete="off" placeholder="Bipe o código de barras" style="flex:3"><button class="btn sec" id="kbd" style="flex:1;padding:10px" title="Teclado">⌨</button><button class="btn sec" id="cam" style="flex:1;padding:10px">📷</button></div>
       <div id="ult"></div><div id="lista"></div></div>
     <div style="position:sticky;bottom:calc(8px + env(safe-area-inset-bottom))"><button class="btn lj" id="ini">Iniciar devolução</button></div>`;
   $("#orig").onclick = e => { const b = e.target.closest("button"); if (!b) return; c.origem = b.dataset.o; $("#orig").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
@@ -232,8 +232,14 @@ function telaConfig() {
     $("#ult").innerHTML = ult; guardar(); desenharLista();
   };
   window._addCod = add;
-  $("#cod").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add($("#cod").value); $("#cod").value = ""; } };
+  // coletor com leitor embutido: o leitor "digita" o código e manda Enter (ou Tab). O campo fica sempre focado e sem teclado na tela.
+  const foco = () => { const i = $("#cod"); if (i && !document.querySelector(".modal") && document.activeElement !== i) { try { i.focus({ preventScroll: true }); } catch (e) {} } };
+  $("#cod").onkeydown = e => { if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const v = $("#cod").value; $("#cod").value = ""; add(v); } };
+  $("#cod").onblur = () => { if (!S._teclado) setTimeout(foco, 150); };
+  $("#kbd").onclick = () => { S._teclado = !S._teclado; $("#cod").setAttribute("inputmode", S._teclado ? "numeric" : "none"); $("#cod").blur(); setTimeout(() => $("#cod").focus(), 50); };
+  setTimeout(foco, 200);
   $("#cam").onclick = () => abrirCamera(add);
+  if (!("BarcodeDetector" in window)) $("#cam").style.display = "none";
   $("#ini").onclick = () => {
     if (!c.origem) return alert("Escolha o local de onde vem a devolução.");
     if (!c.motivo.trim()) return alert("Informe o motivo da devolução.");

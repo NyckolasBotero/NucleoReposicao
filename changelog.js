@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.32.0";
+const APP_VERSAO = "2.32.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.32.1", data:"2026-11-30", titulo:"Devolução: pronta para coletor Android", itens:[
+    "Na página de devolução, o campo do código fica sempre focado e sem teclado na tela, para o leitor embutido do coletor (que digita o código e manda Enter ou Tab). O botão ⌨ liga o teclado para digitar à mão e o botão da câmera só aparece quando o aparelho suporta."
+  ]},
   { v:"2.32.0", data:"2026-11-30", titulo:"Devolução de mercadorias pelo celular", itens:[
     "Nova página para o celular (devolucao_movel.html): o funcionário entra com matrícula e senha, informa o local (Gaiola Adega, Gaiola Expedição, Devolução Externa ou Sem Saldo) e o motivo, bipa os códigos de barras (leitor ou câmera) e o sistema acha o endereço na 8022 e monta a rota.",
     "Na devolução, a tela mostra o cartão do item no mesmo formato da etiqueta, o item anterior e o próximo. Deslizar o dedo para a esquerda marca como devolvido e vai ao próximo; deslizar para a direita volta ao anterior. Há botão de listagem e de reordenar (menor → maior, maior → menor, serpentina) que refaz o que ainda falta.",
