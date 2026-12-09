@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.41.0";
+const APP_VERSAO = "2.41.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.41.1", data:"2026-12-09", titulo:"Painel TV: qualidade do ranking igual à do site", itens:[
+    "Corrigida a inconsistência de qualidade: o ranking da TV (Qual. 3 meses, mês ant. e mês atual) mostrava só a qualidade de RUAS, enquanto o site e os quadros de pivô mostravam a GERAL (média de ruas e retornos). Agora o ranking usa a geral, igual ao site. Ex.: repositor com ruas 81,2% e retornos 100% aparece com 90,6% em todas as telas.",
+    "Quem não tem auditoria no período continua recebendo a média da equipe (agora também a geral) e marcada como estimada."
+  ] },
   { v:"2.41.0", data:"2026-12-09", titulo:"Painel TV: fundo em movimento e Ritmo em 3 colunas", itens:[
     "Ranking, quadros de pivô e abastecimento agora têm um desfoque colorido correndo por trás das caixas, com uma faixa de luz passando devagar, para a tela nunca parecer parada (some com o fundo “Estático”).",
     "Ritmo dividido em 3 colunas — Ritmo (pontos/dia útil), % Semana e % Mês —, todas com a largura das outras. Quem é novo e ainda não tem variação mostra “—” e o ritmo continua alinhado no lugar certo."
