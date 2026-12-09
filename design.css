@@ -975,14 +975,14 @@ body.sb-collapsed #sb-versao{ display:none; }
 /* ---------- Gestão > Atribuição Ruas ---------- */
 .rs-bar{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin:10px 0 12px; } .rs-bar label{ display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; color:var(--gray-500); } .rs-bar select{ padding:6px 10px; border:1px solid var(--gray-200); border-radius:8px; background:var(--white); color:var(--ink); font-size:13px; font-weight:600; text-transform:none; letter-spacing:0; }
 .rs-zoom{ display:inline-flex; gap:6px; } .rs-dica{ margin-left:auto; }
-.rs-main{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
+.rs-main{ display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:16px; align-items:start; }
 .rs-mapwrap{ overflow:auto; border:1px solid var(--gray-200); border-radius:12px; background:var(--gray-50); max-height:calc(100vh - 210px); }
 .rs-svg{ display:block; min-width:520px; user-select:none; font-family:inherit; }
 .rs-out{ fill:var(--white); stroke:var(--gray-300); stroke-width:3; }
 .rs-rua{ cursor:pointer; } .rs-rua rect{ stroke:rgba(0,0,0,.28); stroke-width:1.5; transition:filter .12s; } .rs-rua:hover rect{ filter:brightness(1.12); stroke-width:3; }
 .rs-rua.vazia rect{ fill:var(--gray-100); stroke:var(--gray-300); stroke-dasharray:6 5; } .rs-rua.vazia text{ fill:var(--gray-500); }
 .rs-rua.sel rect{ stroke:#2f6fce; stroke-width:5; stroke-dasharray:none; filter:drop-shadow(0 0 8px rgba(47,111,206,.8)); }
-.rs-rua text{ fill:#fff; pointer-events:none; } .rs-n{ font-size:17px; font-weight:800; } .rs-nm{ font-size:15px; font-weight:700; } .rs-q{ font-size:13px; font-weight:700; }
+.rs-rua text{ fill:#fff; pointer-events:none; } .rs-n{ font-size:19px; font-weight:800; } .rs-nm{ font-size:17px; font-weight:700; } .rs-q{ font-size:15px; font-weight:700; }
 .rs-lbl{ fill:var(--gray-500); font-size:15px; font-weight:700; letter-spacing:.3px; }
 .rs-side{ min-width:0; } .rs-side h4{ margin:12px 0 6px; font-size:14px; }
 .rs-acoes{ display:flex; flex-wrap:wrap; gap:8px; }
@@ -1197,3 +1197,11 @@ body.sb-collapsed #sb-versao{ display:none; }
 .ac-sec{ border-top:1px dashed var(--gray-200); padding:8px 0 4px; }
 .ac-sec:first-of-type{ border-top:0; }
 .ac-sec-t{ display:flex; align-items:center; gap:6px; font-size:13px; margin-bottom:4px; }
+
+/* Atribuição de Ruas: blocos de pivô no mapa e painel lateral mais legível */
+.rs-bt{ fill:#fff; font-size:16px; font-weight:800; pointer-events:none; }
+.rs-ttl{ fill:var(--ink); font-size:22px; font-weight:800; }
+.rs-bc rect:first-child{ fill:var(--white); stroke:var(--gray-300); stroke-width:2; }
+.rs-bc-t{ fill:var(--ink); font-size:20px; font-weight:800; } .rs-bc-s{ fill:var(--gray-500); font-size:17px; font-weight:600; } .rs-bc-q{ font-size:34px; font-weight:800; }
+.rs-h4{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.rs-tb .data-table{ font-size:12px; } .rs-tb .data-table th,.rs-tb .data-table td{ padding:6px 8px; }

@@ -4,9 +4,15 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.36.0";
+const APP_VERSAO = "2.37.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.37.0", data:"2026-12-08", titulo:"Saldo Baixo (1707 PREV), Histórico de Abast. e blocos de pivô no mapa do CD", itens:[
+    "Nova aba Nível Abastecimento > Saldo Baixo (1707 PREV): carregue o arquivo 1707 PREV (fica salvo no navegador). O sistema acha os produtos que têm produto no pique (AP) e não têm aéreo (AE) disponível, converte em caixas pela QTUNITCX da 8022 Nova e aplica o limite editável (padrão: abaixo de 5 caixas; clique em Buscar para aplicar).",
+    "Saldo Baixo mostra as ruas com mais produtos em saldo baixo (gráfico e ranking), a % do saldo baixo por classificação do endereço (Inteiro, Meio, Terço, Drive-in) e a % de cada classe que está em saldo baixo, além da lista de produtos com exportação em CSV. É possível considerar só o que está abaixo do limite ou todos sem aéreo, e ignorar ou não AE avariado/bloqueado.",
+    "Produção Operadores agora é Histórico de Abast. (as permissões antigas continuam valendo) e ganhou o ranking das ruas que mais receberam abastecimento (O.S. tipo 61), com gráfico e comparação com o período anterior.",
+    "Atribuição de Ruas: mapa maior e menos achatado, com letras maiores; os blocos de pivô aparecem desenhados no CD (faixa colorida sobre as ruas do bloco com pivô e % de qualidade) e num quadro no canto do mapa. Painel lateral mais largo, sem cortar tabelas e botões."
+  ]},
   { v:"2.36.0", data:"2026-12-08", titulo:"Quadro em cards, SAF empilhado, Atribuição de Ruas com blocos de pivô e Acessos reorganizado", itens:[
     "Quadro Geral: novos cards com Pivôs, Feedbacks, Suspensões, Advertências e % Qualidade geral da equipe. O botão Tabela | Cards mostra cada pessoa em um card com foto, cargo, feedbacks, advertências, suspensões e % de qualidade geral. A tabela ganhou as colunas Suspensões e % Qualidade.",
     "SAF > Visão geral: o histórico de feedbacks e advertências agora é gráfico de barras empilhadas.",

@@ -7,16 +7,17 @@
    · cada rua mostra o repositor, % qualidade retornos, ruas e geral dele e a produção média (O.S. 58 por dia trabalhado)
    · tudo que muda é gravado no Apps Script: estado atual + histórico (data e hora) na planilha de dados e cópia na Quadro_Repositores. */
 const RuasUI = {
-  W:1760, H:1090, MIN:1, MAX:49,
+  W:1760, H:1300, MIN:1, MAX:49,
+  COR_BLOCO:["#7c3aed","#0891b2","#be185d","#4d7c0f","#c2410c","#0f766e","#1d4ed8","#a16207"],
   estado:{}, pessoas:[], hist:[], sel:new Set(), ancora:null,
   periodo:"mes", colorir:"rua", zoom:1, filtroHist:"", ocultas:null, KEY_OCULTAS:"nuc_ruas_ocultas",
   carregando:false, carregado:false, erro:null, quando:null, ocupado:false,
 
   /* ---------------- geometria ---------------- */
   geom(n){
-    if(n<=31) return { x:60+(n-1)*52, y:400, w:44, h:290, v:true };
-    if(n>=41) return { x:1010, y:30+(49-n)*34, w:690, h:28, v:false };
-    return { x:1010, y:760+(n-32)*34, w:690, h:28, v:false };
+    if(n<=31) return { x:60+(n-1)*52, y:470, w:44, h:330, v:true };
+    if(n>=41) return { x:1010, y:40+(49-n)*44, w:690, h:36, v:false };
+    return { x:1010, y:880+(n-32)*44, w:690, h:36, v:false };
   },
   ruas(){ const a = []; for(let n=this.MIN;n<=this.MAX;n++) a.push(n); return a; },
   /* ruas escondidas do mapa (preferência de cada pessoa, guardada no navegador) */
@@ -145,10 +146,51 @@ const RuasUI = {
   /* ---------------- cores ---------------- */
   corRep(mat, todos){ const i = todos.indexOf(mat); return `hsl(${Math.round((i*137.5)%360)} 58% 40%)`; },
 
+  /** blocos de pivô desenhados no CD: faixas coloridas nas ruas do bloco + quadro no espaço vazio do canto */
+  blocosInfo(){
+    return this.blocos().map((b,i)=>({ ...b, i, cor:this.COR_BLOCO[i%this.COR_BLOCO.length], a:Number(b.ruaIni), z:Number(b.ruaFim),
+      q:this.qualBloco(b).q, pivos:this.codsDe(b).map(c=>this.curto(this.nomePessoa(c))||c) }));
+  },
+  svgBlocos(){
+    const bl = this.blocosInfo(), oc = this.getOcultas();
+    let g = "";
+    const rot = b=>`${(b.nome||"Bloco").replace(/^bloco\s*/i,"")} · ${b.pivos.length?b.pivos.join(", "):"sem pivô"} · ${b.q==null?"—":Math.round(b.q)+"%"}`;
+    bl.forEach(b=>{
+      const ruas = this.ruas().filter(n=>n>=b.a && n<=b.z && !oc.has(n));
+      const tip = `<title>${this.esc((b.nome||"Bloco")+" — ruas "+b.a+" a "+b.z+" — pivô: "+(b.pivos.join(", ")||"não definido")+" — qualidade do bloco "+this.fq(b.q))}</title>`;
+      const ax = ruas.filter(n=>n<=31), bx = ruas.filter(n=>n>=32 && n<=40), tx = ruas.filter(n=>n>=41);
+      if(ax.length){
+        const p1 = this.geom(ax[0]), p2 = this.geom(ax[ax.length-1]), x = p1.x, w = p2.x+p2.w-p1.x;
+        g += `<g class="rs-blk">${tip}<rect x="${x}" y="430" width="${w}" height="34" rx="7" fill="${b.cor}"/><text x="${x+w/2}" y="447" text-anchor="middle" dominant-baseline="middle" class="rs-bt">${this.esc(w<230 ? ((b.nome||"").replace(/^bloco\s*/i,"")+" · "+(b.q==null?"—":Math.round(b.q)+"%")) : rot(b))}</text></g>`;
+      }
+      [bx,tx].forEach(gr=>{
+        if(!gr.length) return;
+        const pa = this.geom(gr[gr.length-1]), pb = this.geom(gr[0]);   // 49→41 de cima para baixo; 32→40 idem
+        const y1 = Math.min(pa.y,pb.y), y2 = Math.max(pa.y+pa.h,pb.y+pb.h), h = y2-y1, cx = 945, cy = y1+h/2;
+        g += `<g class="rs-blk">${tip}<rect x="906" y="${y1}" width="78" height="${h}" rx="9" fill="${b.cor}"/><line x1="984" y1="${cy}" x2="1008" y2="${cy}" stroke="${b.cor}" stroke-width="4"/>
+          <text transform="rotate(-90 ${cx} ${cy})" x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" class="rs-bt">${this.esc(h<260 ? ((b.nome||"").replace(/^bloco\s*/i,"")+" · "+(b.q==null?"—":Math.round(b.q)+"%")) : rot(b))}</text></g>`;
+      });
+    });
+    // quadro no espaço livre do canto superior esquerdo
+    g += `<text class="rs-ttl" x="40" y="58">Blocos de pivô · qualidade das ruas do bloco</text>`;
+    if(!bl.length){
+      g += `<text class="rs-lbl" x="40" y="100">Nenhum bloco definido. Use "Definir blocos…" ao lado.</text>`;
+    }else{
+      bl.slice(0,8).forEach((b,i)=>{
+        const col = i%2, row = Math.floor(i/2), x = 40 + col*450, y = 84 + row*84;
+        g += `<g class="rs-bc"><rect x="${x}" y="${y}" width="430" height="72" rx="10"/><rect x="${x}" y="${y}" width="10" height="72" rx="5" fill="${b.cor}"/>
+          <text class="rs-bc-t" x="${x+24}" y="${y+27}">${this.esc((b.nome||"Bloco"))} · ruas ${b.a} a ${b.z}</text>
+          <text class="rs-bc-s" x="${x+24}" y="${y+54}">Pivô: ${this.esc(b.pivos.join(", ")||"não definido")}</text>
+          <text class="rs-bc-q" x="${x+414}" y="${y+46}" text-anchor="end" fill="${this.corQ(b.q)}">${this.fq(b.q)}</text></g>`;
+      });
+    }
+    return g;
+  },
+
   /* ---------------- mapa ---------------- */
   svg(met){
     const reps = Array.from(new Set(Object.keys(this.estado).flatMap(r=>this.matsDe(r)))).sort();
-    let g = `<path class="rs-out" d="M30 370 H990 V10 H1730 V1075 H990 V720 H30 Z"/>`;
+    let g = `<path class="rs-out" d="M30 440 H990 V10 H1730 V1290 H990 V850 H30 Z"/>`;
     const kq = this.colorir==="repositor" ? "geral" : this.colorir;   // qual % aparece na rua e pinta o mapa
     this.visiveis().forEach(n=>{
       const p = this.geom(n), rs = this.estado[n]||[], sel = this.sel.has(n);
@@ -174,7 +216,8 @@ const RuasUI = {
       }
       g += `<g class="rs-rua${sel?" sel":""}${rs.length?"":" vazia"}" data-r="${n}"><title>${this.esc(tip)}</title><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="5"${fill?` fill="${fill}"`:""}/>${t}</g>`;
     });
-    g += `<text class="rs-lbl" x="60" y="352">Eixo central · ruas 1 a 31 →</text><text class="rs-lbl" x="1010" y="${30-8}">Ruas 49 a 41 ↓</text><text class="rs-lbl" x="1010" y="${760-10}">Ruas 32 a 40 ↓</text>`;
+    g += `<text class="rs-lbl" x="60" y="424">Eixo central · ruas 1 a 31 →</text><text class="rs-lbl" x="1010" y="30">Ruas 49 a 41 ↓</text><text class="rs-lbl" x="1010" y="868">Ruas 32 a 40 ↓</text>`;
+    g += this.svgBlocos();
     return `<svg class="rs-svg" viewBox="0 0 ${this.W} ${this.H}" style="width:${Math.round(this.zoom*100)}%" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
   },
 
@@ -263,7 +306,7 @@ const RuasUI = {
         linhas.push(`<tr><td>${i===0?`<strong>${this.esc(b.nome||"sem nome")}</strong>`:""}</td><td>${i===0?this.esc(b.ruaIni)+" a "+this.esc(b.ruaFim):""}</td><td>${this.esc(nome)}</td><td class="num" style="color:${this.corQ(q)}"><strong>${this.fq(q)}</strong>${i===0&&n?` <small class="small-muted">(${n})</small>`:""}</td></tr>`);
       });
     });
-    return `<h4>Blocos de pivô <button class="btn btn-outline btn-sm" id="rs-b-cfg" style="float:right">Definir blocos…</button></h4>
+    return `<h4 class="rs-h4">Blocos de pivô <button class="btn btn-outline btn-sm" id="rs-b-cfg">Definir blocos…</button></h4>
       <div class="table-wrap rs-tb"><table class="data-table"><thead><tr><th>Bloco</th><th>Ruas</th><th>Pivô</th><th class="num">Qualidade do bloco</th></tr></thead><tbody>
       ${linhas.join("") || `<tr><td colspan="4" class="small-muted">Nenhum bloco definido. Clique em "Definir blocos…" para dizer quais ruas formam o bloco de cada pivô.</td></tr>`}
       </tbody></table></div>
