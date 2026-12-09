@@ -410,7 +410,7 @@ const PainelTV = {
           <div class="pv-bq" style="color:${this.corQ2(q)}"><b>${q == null ? "—" : fmtNum(q,1)+"%"}</b><span>qualidade do bloco</span></div>
           <div class="pv-ss">${stat(this.n(p.pts), "pontos no mês")}${stat(this.n(p.proj), "projeção do mês")}${stat(fmtNum(p.os,0), "O.S. 58 no mês")}</div></div>
         <div class="tv-box pv-map"><h2><span>Mapa de calor da qualidade</span><small>cada rua com o seu %</small></h2>
-          <div class="pv-mapa">${R.svgRecorte(p, p.qr, null)}</div>
+          <div class="pv-mapa">${R.svgRecorte(p, p.qr, null) || `<div class="tv-vazio">Nenhuma rua deste bloco tem repositor atribuído.</div>`}</div>
           <div class="pv-leg"><span>Baixa</span><i></i><span>Alta</span><em>cinza = sem auditoria no período</em></div></div>
       </section>
       <section class="tv-box pv-eq"><h2><span>Equipe do pivô</span><small>${p.equipe.length} colaborador(es)</small></h2>
