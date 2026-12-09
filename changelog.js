@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.42.0";
+const APP_VERSAO = "2.43.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.43.0", data:"2026-12-09", titulo:"Painel TV: nova coluna Dif. qual. e nova ordem das colunas", itens:[
+    "Nova coluna Dif. qual.: mostra se a qualidade do mês atual subiu (▲ verde) ou caiu (▼ vermelho) em relação ao mês anterior, em pontos percentuais (pp). Quem não tem um dos meses mostra “—”.",
+    "Nova ordem do ranking: Média 3 meses, Qual. 3 meses, Qual. mês ant., Qual. mês atual, Dif. qual., pontos do mês anterior, pontos do mês atual (nomes dos meses automáticos), Projeção, Ritmo, % Semana e % Mês. As colunas de qualidade só aparecem com “Mostrar qualidade” ligado."
+  ] },
   { v:"2.42.0", data:"2026-12-09", titulo:"Painel TV: fonte e texto próprio por foto", itens:[
     "Em Parâmetros do Painel TV > Telas extras, nova opção Fonte do texto (11 fontes: clássica, elegante, cursivas, moderna, condensada etc.) com pré-visualização na hora. A fonte vale para o texto da barra da foto da equipe.",
     "As 3 fotos que já vêm no sistema agora aparecem na lista de Fotos da equipe, cada uma com seu campo de texto próprio (em branco = texto padrão). Ao enviar fotos suas, elas passam a valer no lugar das do sistema."
