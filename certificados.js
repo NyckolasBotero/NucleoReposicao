@@ -1,4 +1,4 @@
-/* Núcleo Reposição — Certificados (Lançamentos > Certificados)
+/* Gestão STA — Certificados (Gestão de Pessoas > Certificados > Lançar Certificado)
    Editor visual de certificado A4 paisagem: modelos de texto por função, layouts, cores, fontes, selo, ícones,
    medalhas laterais, exportação em PNG/PDF e registro (lançamento) de cada certificado emitido. */
 const CertUI = {
@@ -23,6 +23,7 @@ const CertUI = {
     roxo:{ n:"Roxo", c1:"#4b2a91", c2:"#7a4fd6", c3:"#c9b7f0", tx:"#2a1b4d", nome:"#1d1238", bg:"#ffffff", ac:"#f0b13c" }
   },
   LAYOUTS:{
+    padrao:{ n:"Padrão Santa Therezinha", borda:"dupla", laterais:"nenhum", logoPos:"marca", alinhar:"center", fonteTitulo:"georgia", fonteNome:"georgia", fonteTexto:"inter" },
     classico:{ n:"Clássico (moldura dupla)", borda:"dupla", laterais:"nenhum", logoPos:"marca", alinhar:"center", fonteTitulo:"georgia", fonteNome:"georgia", fonteTexto:"inter" },
     faixas:{ n:"Faixas laterais + medalhas", borda:"faixas", laterais:"medalhas", logoPos:"topo-centro", alinhar:"center", fonteTitulo:"georgia", fonteNome:"georgia", fonteTexto:"inter" },
     moderno:{ n:"Moderno (painel lateral)", borda:"painel", laterais:"nenhum", logoPos:"painel", alinhar:"left", fonteTitulo:"inter", fonteNome:"inter", fonteTexto:"inter" },
@@ -56,18 +57,21 @@ const CertUI = {
     grafico:["Crescimento","M3 3v18h18v-2H5V3H3zm4 10h3v5H7zm5-4h3v9h-3zm5-3h3v12h-3z"]
   },
   PADRAO:{
-    layout:"classico", tema:"azul",
+    layout:"padrao", tema:"azul",
     cores:{ c1:"#2150a8", c2:"#3d6fd6", c3:"#9db8e8", tx:"#1c2b4d", nome:"#14224f", bg:"#ffffff", ac:"#f2b84b" },
     empresa1:"SANTA THEREZINHA ATACADISTA", empresa2:"CENTRO DE DISTRIBUIÇÃO · LOGÍSTICA",
     topo:"CERTIFICADO DE", destaque:"Excelência", certificamos:"Certificamos que", nome:"Nome do colaborador", texto:"",
-    fonteTitulo:"georgia", fonteNome:"georgia", fonteTexto:"inter", tamDest:100, tamNome:68, tamTexto:20, espLetras:6,
+    fonteTitulo:"georgia", fonteNome:"georgia", fonteTexto:"inter", tamDest:70, tamNome:56, tamTexto:20, espLetras:6,
     alinhar:"center", borda:"dupla",
     logoPos:"marca", logoTam:55, logoOp:9, logoImg:"padrao", logoData:"",
     selo:{ tipo:"ano", periodo:"", texto:"", estilo:"circulo", icone:"estrela", c1:"#2150a8", c2:"#9db8e8", dx:0, dy:0 },
     comVerso:true,
     ordem:"dsa",
     laterais:{ estilo:"nenhum", icone:"medalha", qtd:2, cor:"#2150a8" },
-    assinante:"Fábio Nyckolas Figueiredo Botero", cargoAssin:"ENCARREGADO DE LOGÍSTICA", local:"Ceilândia – DF", data:"", dataBranco:true
+    assinante:"Fábio Nyckolas Figueiredo Botero", cargoAssin:"ENCARREGADO DE LOGÍSTICA", local:"Ceilândia – DF", data:"", dataBranco:true,
+    // modelo padrão: três assinaturas, ano no selo e semestre ao lado do local
+    assin:[ { nome:"Fábio Nyckolas Figueiredo Botero", cargo:"ENCARREGADO DE LOGÍSTICA" }, { nome:"Amaury Kairo", cargo:"SUBGERENTE DE LOGÍSTICA" }, { nome:"Alexandre Alencar", cargo:"GERENTE DE LOGÍSTICA" } ],
+    ano:"", periodoTxt:"", tagline:"ATACADISTA · CENTRO DE DISTRIBUIÇÃO · LOGÍSTICA"
   },
   ORDENS:{ dsa:"Data · Selo · Assinatura", asd:"Assinatura · Selo · Data", sda:"Selo · Data · Assinatura", ads:"Assinatura · Data · Selo", das:"Data · Assinatura · Selo", sad:"Selo · Assinatura · Data" },
 
@@ -92,7 +96,8 @@ const CertUI = {
   grupoDoCargo(cargo){
     const n = String(cargo||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
     if(/RECUPER/.test(n)) return "recuperacao";
-    if(/AUXILIAR|LIDER|AUDITOR|SUPERVIS|COORDEN|GESTOR|ENCARREG/.test(n)) return "auxiliar";
+    if(/AUXILIAR|AUDITOR/.test(n)) return "auxiliar";
+    if(/LIDER|SUPERVIS|COORDEN|GESTOR|ENCARREG/.test(n)) return "lideranca";
     return "repositor";
   },
   rich(t){ return this.h(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n+/).map(p=>`<p>${p}</p>`).join(""); },
@@ -140,6 +145,7 @@ const CertUI = {
   /* ------------------------------ o certificado ------------------------------ */
   css(){
     if(document.getElementById("ctx-css")) return;
+    if(!document.getElementById("ctx-fonts")){ const l = document.createElement("link"); l.id = "ctx-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"; document.head.appendChild(l); }
     const s = document.createElement("style"); s.id = "ctx-css";
     s.textContent = `
 .ctx{ position:relative; width:1123px; height:794px; overflow:hidden; box-sizing:border-box; background:var(--bg); color:var(--tx); }
@@ -174,12 +180,51 @@ const CertUI = {
 .ctx-vtb{ width:100%; border-collapse:collapse; font-family:var(--fx); font-size:14px; color:var(--tx); }
 .ctx-vtb th{ background:var(--c1); color:#fff; font-size:12px; letter-spacing:.04em; padding:5px 6px; text-transform:uppercase; } .ctx-vtb td{ padding:3px 6px; text-align:center; border-bottom:1px solid var(--c3); height:24px; }
 .ctx-vtb td:first-child, .ctx-vtb th:first-child{ text-align:left; } .ctx-vtb tr.g td{ font-weight:800; color:var(--c1); border-top:2px solid var(--c1); background:rgba(0,0,0,.035); }
+.ctp .ctx-corpo{ padding:var(--pt) var(--px) var(--pb); }
+.ctp-logo{ display:block; width:150px; margin:0 0 4px; }
+.ctp-tag{ font-family:var(--fx); font-size:13px; letter-spacing:.34em; color:#7d8db0; text-transform:uppercase; white-space:nowrap; }
+.ctp-topo{ margin-top:16px; font-family:var(--fx); font-size:17px; letter-spacing:.4em; font-weight:700; color:var(--c1); text-transform:uppercase; padding-left:.4em; }
+.ctp .ctx-dest{ margin-top:4px; letter-spacing:0; }
+.ctp .ctx-div{ margin:8px 0 12px; } .ctp .ctx-div i{ width:72px; height:1.5px; } .ctp .ctx-div u{ width:9px; height:9px; }
+.ctp .ctx-cert{ font-size:17px; letter-spacing:.1em; color:#5f719b; opacity:1; }
+.ctp .ctx-nome{ margin-top:6px; min-width:560px; padding:0 48px 4px; border-bottom:1.5px solid var(--c3); }
+.ctp .ctx-txt{ margin-top:22px; line-height:1.6; max-width:var(--mw); }
+.ctp-loc{ margin-top:auto; display:flex; align-items:center; gap:18px; font-family:var(--fx); font-size:16px; letter-spacing:.06em; color:#5f719b; }
+.ctp-sel{ width:76px; height:76px; display:block; flex:none; }
+.ctp-ass{ margin-top:22px; width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:46px; }
+.ctp-ass>div{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+.ctp-ass hr{ width:100%; border:0; border-top:1.5px solid var(--c1); margin:0 0 9px; }
+.ctp-ass b{ font-family:var(--fx); font-size:16px; font-weight:700; color:var(--cn); } .ctp-ass span{ margin-top:3px; font-family:var(--fx); font-size:12px; letter-spacing:.14em; color:#7d8db0; text-transform:uppercase; }
 .ctx-vobs{ margin-top:auto; font-size:11px; opacity:.6; font-family:var(--fx); text-align:center; padding-top:4px; }
 `;
     document.head.appendChild(s);
   },
   logoSrc(c, escuro){ return c.logoImg === "custom" && c.logoData ? c.logoData : (escuro ? "logo-branco.png" : "logo.png"); },
+  periodoPadrao(c){ if(c.periodoTxt) return c.periodoTxt; const d = new Date(); return (d.getMonth() < 6 ? 1 : 2) + "º Semestre de " + (c.ano || d.getFullYear()); },
+  /** selo do modelo padrão: círculo azul com estrela e o ano */
+  seloPadrao(c){
+    const ano = this.h(String(c.ano || new Date().getFullYear())), cor = c.cores.c1, claro = c.cores.c3, ic = this.ICONES.estrela;
+    return `<svg viewBox="0 0 200 200" class="ctx-selo-svg" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="97" fill="${cor}"/><circle cx="100" cy="100" r="89" fill="none" stroke="${claro}" stroke-width="2.5"/><circle cx="100" cy="100" r="79" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 5" opacity=".8"/><svg x="62" y="40" width="76" height="76" viewBox="0 0 24 24"><path d="${ic[1]}" fill="#fff" fill-rule="evenodd"/></svg><text x="100" y="150" font-size="22" font-weight="700" fill="#fff" letter-spacing="3" text-anchor="middle" font-family="Inter, Arial, sans-serif">${ano}</text></svg>`;
+  },
+  /** modelo padrão (igual ao certificado de liderança): moldura dupla, logo, título em serifa, selo, local e 3 assinaturas */
+  stagePadrao(c){
+    const cs = c.cores, serif = "'Cormorant Garamond', Georgia, 'Times New Roman', serif", sans = "Inter, 'Segoe UI', Roboto, Arial, sans-serif";
+    const quote = !/^\s*recebe\b/i.test(c.texto || ""), texto = quote ? "“" + String(c.texto || "").trim() + "”" : c.texto;
+    const ass = (c.assin && c.assin.length ? c.assin : this.PADRAO.assin).map(a=>`<div><hr><b>${this.h(a.nome)}</b><span>${this.h(a.cargo)}</span></div>`).join("");
+    const style = `--bg:${cs.bg};--tx:${cs.tx};--c1:${cs.c1};--c2:${cs.c2};--c3:${cs.c3};--cn:${cs.nome};--ac:${cs.ac};--ft:${serif};--fn:${serif};--fx:${sans};--tt:${c.tamTexto}px;--al:center;--pt:48px;--px:100px;--pb:58px`;
+    return `<div class="ctx ctp" data-al="center" data-mw="820" style="${style}">
+      <div class="ctx-abs" style="left:0;right:0;top:0;height:11px;background:${cs.c1}"></div><div class="ctx-abs" style="left:0;right:0;bottom:0;height:11px;background:${cs.c1}"></div>
+      <div class="ctx-abs" style="inset:26px;border:3px solid ${cs.c1}"></div><div class="ctx-abs" style="inset:38px;border:1px solid ${cs.c3}"></div>
+      <div class="ctx-corpo"><img class="ctp-logo" src="${this.logoSrc(c,false)}" alt=""><div class="ctp-tag">${this.h(c.tagline || this.PADRAO.tagline)}</div>
+        <div class="ctp-topo">${this.h(c.topo)}</div><div class="ctx-dest" style="font-size:${c.tamDest}px">${this.h(c.destaque)}</div>
+        <div class="ctx-div"><i></i><u></u><i></i></div><div class="ctx-cert">${this.h(c.certificamos)}</div>
+        <div class="ctx-nome" style="font-size:${c.tamNome}px">${this.h(c.nome)}</div>
+        <div class="ctx-txt">${this.rich(texto)}</div>
+        <div class="ctp-loc"><span class="ctp-sel">${this.seloPadrao(c)}</span><span>${this.h(c.local)} · ${this.h(this.periodoPadrao(c))}</span></div>
+        <div class="ctp-ass">${ass}</div></div></div>`;
+  },
   stage(c, verso){
+    if(c.layout === "padrao" && !verso) return this.stagePadrao(c);
     const F = this.FONTES, cs = c.cores, painel = c.borda === "painel", faixas = c.borda === "faixas";
     const lat = c.laterais, temLat = lat.estilo !== "nenhum";
     const px = painel ? 60 : (temLat ? 150 : 100), larg = painel ? 700 : 840;
@@ -310,9 +355,9 @@ const CertUI = {
   grupo(titulo, corpo, aberto){ return `<details class="ct-g"${aberto ? " open" : ""}><summary>${titulo}</summary><div class="ct-gb">${corpo}</div></details>`; },
   async render(pane){
     this.css(); this.pane = pane;
-    if(!this.cfg){ this.cfg = this.clone(this.PADRAO); this.cfg.selo.periodo = this.periodoAuto(this.cfg.selo.tipo); this.cfg.texto = this.textoDe("auxiliar", "a-ret"); this.cfg.nome = "Nome do colaborador"; this.pessoa = null; this.grupo_ = "auxiliar"; this.modeloId = "a-ret"; }
+    if(!this.cfg){ this.cfg = this.clone(this.PADRAO); this.cfg.selo.periodo = this.periodoAuto(this.cfg.selo.tipo); this.cfg.texto = this.textoDe("lideranca", "l-ded"); this.cfg.destaque = "Dedicação e Excelência"; this.cfg.nome = "Nome do colaborador"; this.pessoa = null; this.grupo_ = "lideranca"; this.modeloId = "l-ded"; }
     pane.innerHTML = `<div class="panel"><div class="adm-head"><h3 class="adm-h2" style="margin:0">Certificados</h3><div class="adm-head-r"><span class="small-muted" id="ct-aviso"></span></div></div>
-      <p class="small-muted">Escolha o colaborador, o modelo de texto e ajuste o visual. O que você vê abaixo é exatamente o que será baixado.</p>
+      <p class="small-muted">Escolha o colaborador e o modelo de texto. Todos os certificados seguem o mesmo padrão visual; o que você vê abaixo é exatamente o que será baixado.</p>
       <div class="ct-wrap"><div class="ct-ed" id="ct-ed"></div><div class="ct-pv"><div class="ct-lays" id="ct-lados"><button type="button" data-lado="frente" class="on">Frente</button><button type="button" data-lado="verso">Verso (desempenho)</button></div><div class="ct-pvbox" id="ct-box"><div class="ct-esc" id="ct-esc"></div></div>
         <div class="ct-acoes"><button type="button" class="btn btn-outline" id="ct-png">${Icons.svg("image",16)} Baixar PNG</button><button type="button" class="btn btn-outline" id="ct-pdf">${Icons.svg("download",16)} Baixar PDF</button><button type="button" class="btn btn-primary" id="ct-lancar">${Icons.svg("check",16)} Lançar certificado</button></div>
         <div id="ct-msg"></div></div></div>
@@ -335,7 +380,7 @@ const CertUI = {
     this.cfg.texto = this.textoDe(this.grupo_, m.id); this.cfg.destaque = m.destaque; this.cfg.selo.tipo = m.selo; this.cfg.selo.icone = this.SELOS[m.selo].icone; this.cfg.selo.periodo = this.periodoAuto(m.selo);
   },
   desenharEditor(){
-    const c = this.cfg, C = (t,p,r,o)=> this.ctl(t,p,r,o);
+    const c = this.cfg, C = (t,p,r,o)=> this.ctl(t,p,r,o), pad = c.layout === "padrao";
     const modelos = CERT_MODELOS[this.grupo_].modelos, ops = {}; modelos.forEach(m=> ops[m.id] = m.nome);
     const grupos = {}; Object.keys(CERT_MODELOS).forEach(k=> grupos[k] = CERT_MODELOS[k].nome);
     const dl = (this.pessoas||[]).filter(p=>p.ativo).map(p=>`<option value="${this.h(p.mat + " — " + p.nome)}"></option>`).join("");
@@ -346,7 +391,8 @@ const CertUI = {
       <label class="ct-f"><span>Modelo de texto</span><select id="ct-modelo">${modelos.map(m=>`<option value="${m.id}"${m.id === this.modeloId ? " selected" : ""}>${this.h(m.nome)}</option>`).join("")}</select></label>
       <div class="small-muted">Trocar o modelo atualiza o texto, a palavra em destaque e o selo. Depois você pode editar tudo à mão.</div>`;
     const g2 = C("text","nome","Nome no certificado") + C("text","destaque","Palavra em destaque") + C("text","topo","Texto acima (ex.: CERTIFICADO DE)") + C("text","certificamos","Texto abaixo do destaque") + C("area","texto","Texto do elogio (use **negrito**)",{rows:7})
-      + C("text","empresa1","Empresa (linha 1)") + C("text","empresa2","Empresa (linha 2)") + C("text","assinante","Nome do assinante") + C("text","cargoAssin","Cargo do assinante") + C("text","local","Local") + C("check","dataBranco","Deixar a data em branco para escrever à mão") + (c.dataBranco ? "" : C("date","data","Data do certificado"));
+      + (pad ? C("text","local","Local") + C("text","ano","Ano (selo e semestre)",{ph:String(new Date().getFullYear())}) + C("text","periodoTxt","Período ao lado do local",{ph:this.periodoPadrao(Object.assign({}, c, { periodoTxt:"" }))}) + [0,1,2].map(i=> C("text","assin."+i+".nome","Assinatura "+(i+1)+" — nome") + C("text","assin."+i+".cargo","Assinatura "+(i+1)+" — cargo")).join("")
+        : C("text","empresa1","Empresa (linha 1)") + C("text","empresa2","Empresa (linha 2)") + C("text","assinante","Nome do assinante") + C("text","cargoAssin","Cargo do assinante") + C("text","local","Local") + C("check","dataBranco","Deixar a data em branco para escrever à mão") + (c.dataBranco ? "" : C("date","data","Data do certificado")));
     const sel = c.selo;
     const g3 = C("select","selo.tipo","Tipo de selo",{opts:this.SELOS}) + (sel.tipo === "custom" ? C("text","selo.texto","Texto do selo") : "") + C("text","selo.periodo","Período no selo (mês, trimestre, ano...)") + C("select","selo.estilo","Estilo do selo",{opts:this.ESTILOS_SELO}) + C("icons","selo.icone","Ícone do selo") + C("color","selo.c1","Cor principal do selo") + C("color","selo.c2","Cor do anel / fita");
     const lay = `<div class="ct-lays">${Object.keys(this.LAYOUTS).map(k=>`<button type="button" class="${c.layout === k ? "on" : ""}" data-lay="${k}">${this.h(this.LAYOUTS[k].n)}</button>`).join("")}</div><div class="ct-lays">${Object.keys(this.TEMAS).map(k=>`<button type="button" class="ct-tema${c.tema === k ? " on" : ""}" data-tema="${k}"><i style="background:${this.TEMAS[k].c1}"></i><i style="background:${this.TEMAS[k].c2}"></i><i style="background:${this.TEMAS[k].ac}"></i>${this.h(this.TEMAS[k].n)}</button>`).join("")}</div>`;
@@ -361,6 +407,7 @@ const CertUI = {
       <label class="ct-f" style="margin-top:10px"><span>Layouts salvos</span><select id="ct-lay-lista"><option value="">${sv.length ? "Escolha..." : "Nenhum salvo ainda"}</option>${sv.map(x=>`<option value="${this.h(x.id)}">${this.h(x.nome)}</option>`).join("")}</select></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-sm" id="ct-lay-aplicar">Aplicar</button><button type="button" class="btn btn-outline btn-sm" id="ct-lay-excluir">Excluir</button></div>
       <div class="small-muted">Guarda cores, moldura, fontes, tamanhos, logo, rodapé, medalha (e a posição dela). Não guarda nome nem texto do elogio. Ficam salvos neste navegador.</div>`;
+    if(pad){ document.getElementById("ct-ed").innerHTML = this.grupo("1. Colaborador e modelo", g1, true) + this.grupo("2. Textos, local e assinaturas", g2, true) + this.grupo("3. Verso", C("check","comVerso","Incluir o verso (desempenho) no PDF") + `<div class="small-muted">O verso traz produção média/mês, média por dia no último ano, produção do mês, qualidade (ruas, retorno e geral) por mês e geral, e % de presença.</div>`); this.ligarEditor(); return; }
     document.getElementById("ct-ed").innerHTML = this.grupo("1. Colaborador e modelo", g1, true) + this.grupo("2. Textos do certificado", g2, true) + this.grupo("3. Selo (mês, trimestre, semestre, ano)", g3) + this.grupo("4. Layout, cores e moldura", g4) + this.grupo("5. Fontes e tamanhos", g5) + this.grupo("6. Logo e posições", g6) + this.grupo("7. Medalhas e destaques laterais", g7) + this.grupo("8. Verso e posição da medalha", g8) + this.grupo("9. Layouts salvos", g9);
     this.ligarEditor();
   },
@@ -417,7 +464,7 @@ const CertUI = {
     if(!this.box) return;
     const ver = this.lado === "verso";
     this.box.innerHTML = this.stage(this.cfg, ver ? (this.dadosVerso(this.pessoa) || false) : null); this.ajustar(); this.escala();
-    const dica = document.getElementById("ct-aviso"); if(dica) dica.textContent = ver ? "" : "Dica: arraste a medalha (selo) para reposicioná-la.";
+    const dica = document.getElementById("ct-aviso"); if(dica) dica.textContent = (ver || this.cfg.layout === "padrao") ? "" : "Dica: arraste a medalha (selo) para reposicioná-la.";
     if(!ver) this.ligarArraste();
   },
   /** medalha (selo) arrastável: a posição fica em cfg.selo.dx/dy, vai para o layout salvo e para o PNG/PDF */
@@ -432,7 +479,7 @@ const CertUI = {
     });
   },
   /* ------------------------------ layouts salvos (por navegador) ------------------------------ */
-  LAYOUT_CAMPOS:["layout","tema","cores","fonteTitulo","fonteNome","fonteTexto","tamDest","tamNome","tamTexto","espLetras","alinhar","borda","logoPos","logoTam","logoOp","ordem","laterais","comVerso","empresa1","empresa2","assinante","cargoAssin","local"],
+  LAYOUT_CAMPOS:["layout","tema","cores","fonteTitulo","fonteNome","fonteTexto","tamDest","tamNome","tamTexto","espLetras","alinhar","borda","logoPos","logoTam","logoOp","ordem","laterais","comVerso","empresa1","empresa2","assinante","cargoAssin","local","assin"],
   layoutsSalvos(){ try{ const a = JSON.parse(localStorage.getItem("nr_cert_layouts") || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } },
   gravarLayouts(a){ try{ localStorage.setItem("nr_cert_layouts", JSON.stringify(a)); return true; }catch(e){ return false; } },
   salvarLayout(nome){
@@ -457,7 +504,7 @@ const CertUI = {
     const wrap = document.createElement("div"); wrap.style.cssText = `position:fixed;left:0;top:0;z-index:-1;pointer-events:none;width:${this.W}px;height:${this.H}px`;
     wrap.innerHTML = this.stage(this.cfg, lado === "verso" ? (this.dadosVerso(this.pessoa) || false) : null); document.body.appendChild(wrap);
     const st = wrap.querySelector(".ctx"), box = this.box; this.box = wrap; this.ajustar(); this.box = box;
-    try{ await new Promise(r=> setTimeout(r, 60)); return await html2canvas(st, { scale:2, backgroundColor:null, useCORS:true, width:this.W, height:this.H }); }
+    try{ try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){} await new Promise(r=> setTimeout(r, 60)); return await html2canvas(st, { scale:2, backgroundColor:null, useCORS:true, width:this.W, height:this.H }); }
     finally{ wrap.remove(); }
   },
   nomeArq(ext){ return "certificado-" + String(this.cfg.nome||"colaborador").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase() + "." + ext; },

@@ -8,7 +8,7 @@
    ========================================================================= */
 const DOC_FILTROS = {
   geradoEm: "2026-11-17",
-  menus: { indicadores:"Indicadores", gestao:"Gestão", lancamentos:"Lançamentos", admin:"Administração" },
+  menus: { indicadores:"Indicadores", gestao:"Gestão de Pessoas", admin:"Administração" },
 
   /* padrões que o site já usa (referência para a revisão) */
   padroes: [
@@ -89,17 +89,6 @@ const DOC_FILTROS = {
       ["Faixas de nível (cards clicáveis)","alternar","próprio","filtram a tabela ao clicar"]
     ]},
     { id:"cd3d", menu:"indicadores", nome:"NVL 3D", filtros:[], obs:"Sem filtros. Visualização do CD — avaliar filtro por rua/faixa de nível." },
-    { id:"ecommerce", menu:"indicadores", nome:"Ecommerce", filtros:[
-      ["Origem (Geral · STA · SIA)","alternar","próprio","botões segmentados ec-seg"],
-      ["Período (Último dia, Mês atual, Mês anterior, Tudo)","atalho","próprio","botões segmentados ec-seg"],
-      ["Data do fechamento","data","filter-group","fx-data (aba Fechamento do dia)"],
-      ["Pedidos: Pendentes · Com nota · Todos","alternar","próprio","botões segmentados ec-seg"],
-      ["Pedidos: buscar pedido, cliente ou nota","busca","inline","pd-busca"],
-      ["Expedição SIA: De / Até","data","filter-group","exf-ini, exf-fim"],
-      ["Expedição SIA: Transportadora","lista","filter-group","exf-tr"],
-      ["Expedição SIA: buscar nota, RCA, carregamento ou UF","busca","filter-group","exf-busca"]
-    ], obs:"Acesso só para quem tem a sub aba Ecommerce em Administração > Acessos." },
-
     /* ------------------------------ GESTÃO ------------------------------ */
     { id:"feedbacks", menu:"gestao", nome:"Feedbacks e Advertências", filtros:[
       ["Data Inicial","data","filter-group","fb-data-ini"],
@@ -172,46 +161,46 @@ const DOC_FILTROS = {
     ], obs:"Usa o CSS .rs-* próprio, não o filter-group." },
 
     /* ------------------------------ LANÇAMENTOS ------------------------------ */
-    { id:"lfeedback", menu:"lancamentos", nome:"Lançar Feedback", filtros:[], obs:"Só formulário (Data, Matrícula, Nome, Motivo, Aplicador, Resumo, Avaliações). Nenhum filtro de listagem encontrado — avaliar busca/período para os feedbacks já lançados." },
-    { id:"ladvertencia", menu:"lancamentos", nome:"Lançar Advertência", filtros:[
+    { id:"lfeedback", menu:"gestao", nome:"Lançar Feedback", filtros:[], obs:"Só formulário (Data, Matrícula, Nome, Motivo, Aplicador, Resumo, Avaliações). Nenhum filtro de listagem encontrado — avaliar busca/período para os feedbacks já lançados." },
+    { id:"ladvertencia", menu:"gestao", nome:"Lançar Advertência", filtros:[
       ["Buscar matrícula, nome ou motivo","busca","inline","ad-l-busca"]
     ]},
-    { id:"lsuspensao", menu:"lancamentos", nome:"Lançar Suspensão", filtros:[
+    { id:"lsuspensao", menu:"gestao", nome:"Lançar Suspensão", filtros:[
       ["Buscar matrícula, nome ou motivo","busca","inline","sp-l-busca"]
     ]},
-    { id:"lcoletores", menu:"lancamentos", nome:"Controle de Coletores", filtros:[
+    { id:"lcoletores", menu:"indicadores", nome:"Controle de Coletores", filtros:[
       ["Buscar ID, nome, login, usuário","busca","inline","col-q"],
       ["Setor","lista","inline","col-fs (Todos os setores)"],
       ["Status","lista","inline","col-fst (Todos os status)"],
       ["Termo","lista","inline","col-ft (todos / com / sem termo)"],
       ["Inventário","lista","inline","col-fi (todos / vencido)"]
     ]},
-    { id:"ldevolucao", menu:"lancamentos", nome:"Devolução de Mercadorias", filtros:[
+    { id:"ldevolucao", menu:"indicadores", nome:"Devolução de Mercadorias", filtros:[
       ["Código do produto","busca","inline","dv-cod"],
       ["Ordem da rota","lista","inline","dv-ordem"]
     ]},
-    { id:"lavaria", menu:"lancamentos", nome:"Lançar Avaria 9712", filtros:[
+    { id:"lavaria", menu:"indicadores", nome:"Lançar Avaria 9712", filtros:[
       ["Buscar número ou tipo","busca","inline","av-busca"],
       ["Tipo (filtro)","lista","inline","av-tf"],
       ["Cód. Produto","busca","inline","avp-cod"],
       ["Data de / Data até","data","inline","avp-ini / avp-fim"]
     ]},
-    { id:"lchamada", menu:"lancamentos", nome:"Lançar Chamada", filtros:[
+    { id:"lchamada", menu:"gestao", nome:"Lançar Chamada", filtros:[
       ["Dia da chamada","data","inline","ch-data"],
       ["Status","lista","inline","lt-status"],
       ["De / Até","data","inline","lt-ini / lt-fim"],
       ["Buscar colaborador","busca","inline","lt-busca"]
     ]},
-    { id:"lquadro", menu:"lancamentos", nome:"Lançar Quadro", filtros:[
+    { id:"lquadro", menu:"gestao", nome:"Lançar Quadro", filtros:[
       ["Buscar","busca","inline","qd-busca"],
       ["Mostrar inativos","marcar","inline","qd-inat"]
     ]},
-    { id:"lmissoes", menu:"lancamentos", nome:"Lançar Missões", filtros:[], obs:"Só formulário (Data, horários, código, tipo)." },
-    { id:"lcapacidade", menu:"lancamentos", nome:"Lançar Capacidade", filtros:[], obs:"Só formulário (Data, Tipo)." },
-    { id:"lferias", menu:"lancamentos", nome:"Lançar Férias", filtros:[
+    { id:"lmissoes", menu:"gestao", nome:"Lançar Missões", filtros:[], obs:"Só formulário (Data, horários, código, tipo)." },
+    { id:"lcapacidade", menu:"indicadores", nome:"Lançar Capacidade", filtros:[], obs:"Só formulário (Data, Tipo)." },
+    { id:"lferias", menu:"gestao", nome:"Lançar Férias", filtros:[
       ["Mostrar todas","marcar","inline","fe-todas"]
     ]},
-    { id:"lcertificado", menu:"lancamentos", nome:"Certificados", filtros:[
+    { id:"lcertificado", menu:"gestao", nome:"Certificados", filtros:[
       ["Pessoa","busca","próprio","ct-pessoa"],
       ["Grupo","lista","próprio","ct-grupo"],
       ["Modelo","lista","próprio","ct-modelo"]

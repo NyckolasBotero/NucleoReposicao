@@ -20,6 +20,51 @@ const NAV_VIEWS = [
   { id:"admin",       aba:"Administração", icon:"⚙️" }
 ];
 
+// Segmentos que o usuário vê no menu. As PERMISSÕES continuam nas abas antigas (NAV_VIEWS + UI.subnavConfig),
+// então quem já tinha acesso a "Lançar Feedback" etc. continua tendo, só que agora a tela fica dentro do seu segmento.
+const NAV_SEGS = [
+  { id:"indicadores", aba:"Indicadores" },
+  { id:"gestao",      aba:"Gestão de Pessoas" },
+  { id:"admin",       aba:"Administração" }
+];
+// segmento → seções (botões do menu) → abas internas [painel, rótulo]. sec = id do primeiro painel (também escolhe o ícone).
+const NAV_TREE = {
+  indicadores: [
+    { sec:"producao", label:"Produção", tabs:[["producao","Produção"]] },
+    { sec:"projecao", label:"Projeção", tabs:[["projecao","Projeção"]] },
+    { sec:"individual", label:"Acompanhamento Individual", tabs:[["individual","Acompanhamento Individual"]] },
+    { sec:"avaria", label:"Avaria", tabs:[["avaria","Avaria XML"],["relacoes","Relações Rep"],["lavaria","Lançar Avaria 9712"]] },
+    { sec:"operadores", label:"Produção Operadores", tabs:[["operadores","Produção Operadores"]] },
+    { sec:"capacidade", label:"Capacidade CD", tabs:[["capacidade","Capacidade CD"],["lcapacidade","Lançar Capacidade"]] },
+    { sec:"abastecimento", label:"Nível Abastecimento", tabs:[["abastecimento","Nível Abastecimento"]] },
+    { sec:"cd3d", label:"NVL 3D", tabs:[["cd3d","NVL 3D"]] },
+    { sec:"lcoletores", label:"Controle de Coletores", tabs:[["lcoletores","Controle de Coletores"]] },
+    { sec:"ldevolucao", label:"Devolução de Mercadorias", tabs:[["ldevolucao","Devolução de Mercadorias"]] }
+  ],
+  gestao: [
+    { sec:"quadro", label:"Quadro Geral", tabs:[["quadro","Quadro"],["lquadro","Lançar Quadro"]] },
+    { sec:"ferias", label:"Férias", tabs:[["ferias","Férias"],["lferias","Lançar Férias"]] },
+    { sec:"lcertificado", label:"Certificados", bar:true, tabs:[["lcertificado","Lançar Certificado"]] },
+    { sec:"chamada", label:"Chamada", tabs:[["chamada","Chamada"],["lchamada","Lançar Chamada"]] },
+    { sec:"feedbacks", label:"SAF", tabs:[["feedbacks","Visão geral"],["lfeedback","Feedbacks"],["ladvertencia","Advertência"],["lsuspensao","Suspensões"]] },
+    { sec:"auditoria", label:"Auditoria", tabs:[["auditoria","Auditoria"]] },
+    { sec:"comissao", label:"Comissão", tabs:[["comissao","Comissão"]] },
+    { sec:"cronograma", label:"Cronograma", tabs:[["cronograma","Cronograma"],["lmissoes","Lançar Missões"]] },
+    { sec:"turnover", label:"Turnover", tabs:[["turnover","Turnover"]] },
+    { sec:"organograma", label:"Organograma", tabs:[["organograma","Organograma"]] },
+    { sec:"ruas", label:"Atribuição Ruas", tabs:[["ruas","Atribuição Ruas"]] },
+    { sec:"crefeitorio", label:"Controle Refeitório", tabs:[["crefeitorio","Controle Refeitório"]] }
+  ],
+  admin: [
+    { sec:"bases", label:"Bases", tabs:[["bases","Bases"]] },
+    { sec:"acessos", label:"Acessos", tabs:[["acessos","Acessos"]] },
+    { sec:"links", label:"Links de acesso", tabs:[["links","Links de acesso"]] },
+    { sec:"versoes", label:"Atualizações e Documentação", tabs:[["versoes","Atualizações e Documentação"]] },
+    { sec:"alertas", label:"Alertas", tabs:[["alertas","Alertas"]] },
+    { sec:"parametros", label:"Parâmetros", tabs:[["parametros","Parâmetros"]] }
+  ]
+};
+
 /* ---------------------------------------------------------------------- */
 /* MODULE: Auth (sessão, permissões por aba / sub aba)                     */
 /* ---------------------------------------------------------------------- */
@@ -39,6 +84,7 @@ const Auth = {
   // tem acesso a esta sub aba? (view = "indicadores" | "gestao" | "admin"; paneId = id do painel)
   can(view, paneId){
     if(!this.user) return false;
+    if(paneId && typeof UI!=="undefined"){ const lv = UI.legacyView(paneId); if(lv) view = lv; }   // a tela pode ter mudado de segmento; a permissão continua na aba antiga
     if(this.user.legacy) return (view!=="admin" && view!=="lancamentos") || paneId==="links"; // sem servidor: tudo, exceto o que grava (Bases/Acessos)
     if(view==="admin" && (paneId==="alertas" || paneId==="tv" || paneId==="parametros")) return !!this.user && normStr(this.user.nome||"").replace(/\s/g,"").startsWith("FABIONYCKOLAS");   // só o administrador dos alertas
     if(view==="admin" && paneId==="versoes") return this.can("admin","bases") || this.can("admin","acessos");   // quem administra vê as notas de atualização
@@ -76,7 +122,7 @@ const Api = {
 /* ---------------------------------------------------------------------- */
 const Nav = {
   items(view){ return UI.itemsFor(view); },
-  views(){ return NAV_VIEWS.filter(v=>this.items(v.id).length); },
+  views(){ return NAV_SEGS.filter(v=>this.items(v.id).length); },
   firstView(){ const v = this.views()[0]; return v ? v.id : null; },
 
   render(){ UI.garantirViewPermitida(); UI.buildSubnav(); this.renderSidebar(); this.renderBottom(); this.renderDrawer(); this.renderUser(); this.renderAtalhosVazio(); this.sync();
@@ -87,7 +133,7 @@ const Nav = {
     box.innerHTML = this.views().map(v=>`
       <div class="sb-group${UI.currentView===v.id?' open':''}" data-view="${v.id}">
         <button type="button" class="sb-group-btn" data-toggle="${v.id}" title="${escapeHtml(v.aba)}"><span class="sb-ic">${Icons.forNav(v.id)}</span><span class="sb-gl">${escapeHtml(v.aba)}</span><span class="sb-caret">${Icons.svg("caret")}</span></button>
-        <div class="sb-items"><div class="sb-items-in">${this.items(v.id).map(it=>`<button type="button" class="sb-item" data-view="${v.id}" data-pane="${it.id}"><span class="sb-ii">${Icons.forNav(it.id)}</span><span class="sb-il">${escapeHtml(it.label)}</span></button>`).join("")}</div></div>
+        <div class="sb-items"><div class="sb-items-in">${this.items(v.id).map(it=>`<button type="button" class="sb-item" data-view="${v.id}" data-pane="${it.id}" data-sec="${it.sec}"><span class="sb-ii">${Icons.forNav(it.sec)}</span><span class="sb-il">${escapeHtml(it.label)}</span></button>`).join("")}</div></div>
       </div>`).join("");
     box.querySelectorAll("[data-toggle]").forEach(b=> b.addEventListener("click", ()=> b.parentElement.classList.toggle("open")));
     box.querySelectorAll(".sb-item").forEach(b=> b.addEventListener("click", ()=> UI.goTo(b.dataset.view, b.dataset.pane)));
@@ -108,7 +154,7 @@ const Nav = {
     box.innerHTML = this.views().map(v=>`
       <div class="dr-group${UI.currentView===v.id?' open':''}" data-view="${v.id}">
         <button type="button" class="dr-gbtn" data-dtoggle="${v.id}"><span class="dr-gic">${Icons.forNav(v.id)}</span><span class="dr-gl">${escapeHtml(v.aba)}</span><span class="dr-caret">${Icons.svg("caret")}</span></button>
-        <div class="dr-items"><div class="dr-items-in">${this.items(v.id).map(it=>`<button type="button" class="dr-item" data-view="${v.id}" data-pane="${it.id}"><span class="dr-iic">${Icons.forNav(it.id)}</span><span>${escapeHtml(it.label)}</span></button>`).join("")}</div></div>
+        <div class="dr-items"><div class="dr-items-in">${this.items(v.id).map(it=>`<button type="button" class="dr-item" data-view="${v.id}" data-pane="${it.id}" data-sec="${it.sec}"><span class="dr-iic">${Icons.forNav(it.sec)}</span><span>${escapeHtml(it.label)}</span></button>`).join("")}</div></div>
       </div>`).join("");
     box.querySelectorAll("[data-dtoggle]").forEach(b=> b.addEventListener("click", ()=>{
       const g = b.parentElement, abrir = !g.classList.contains("open");
@@ -119,7 +165,7 @@ const Nav = {
     this.syncDrawer();
   },
   syncDrawer(){
-    document.querySelectorAll(".dr-item").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView && b.dataset.pane===UI.currentPane));
+    document.querySelectorAll(".dr-item").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView && b.dataset.sec===UI.secId(UI.currentPane)));
     document.querySelectorAll(".dr-group").forEach(g=> g.classList.toggle("current", g.dataset.view===UI.currentView));
     const u = Auth.user;
     if(u){
@@ -184,11 +230,11 @@ const Nav = {
   sync(){
     this.syncDrawer();
     if(typeof UI!=="undefined" && UI.atualizarVoltar) UI.atualizarVoltar();
-    document.querySelectorAll(".sb-item").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView && b.dataset.pane===UI.currentPane));
+    document.querySelectorAll(".sb-item").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView && b.dataset.sec===UI.secId(UI.currentPane)));
     document.querySelectorAll(".sb-group").forEach(g=>{ if(g.dataset.view===UI.currentView) g.classList.add("open"); g.classList.toggle("current", g.dataset.view===UI.currentView); });
     document.querySelectorAll("#main-nav .nav-btn[data-view]").forEach(b=> b.classList.toggle("active", b.dataset.view===UI.currentView));
-    const it = (UI.subnavConfig[UI.currentView]||[]).find(i=>i.id===UI.currentPane);
-    const v = NAV_VIEWS.find(x=>x.id===UI.currentView);
+    const it = UI.secDe(UI.currentPane);
+    const v = NAV_SEGS.find(x=>x.id===UI.currentView);
     const t = document.getElementById("hdr-title"), c = document.getElementById("hdr-crumb");
     if(t) t.textContent = it ? it.label : "GESTÃO STA";
     if(c) c.textContent = (v && it) ? v.aba : "";
@@ -231,9 +277,10 @@ const Uso = {
   acum: {}, ultimoTick: 0, ultimaAcao: 0, timer: null, ligado: false,
   TICK: 10000, OCIOSO: 120000, ENVIO: 120000, ultimoEnvio: 0,
   rotulo(){
-    const v = NAV_VIEWS.find(x=>x.id===UI.currentView);
-    const it = (UI.subnavConfig[UI.currentView]||[]).find(i=>i.id===UI.currentPane);
-    return (v && it) ? v.aba+" > "+it.label : "";
+    const v = NAV_SEGS.find(x=>x.id===UI.currentView), it = UI.secDe(UI.currentPane);
+    if(!(v && it)) return "";
+    const tab = it.tabs.length > 1 ? it.tabs.find(t=>t[0]===UI.currentPane) : null;
+    return v.aba+" > "+it.label+(tab ? " > "+tab[1] : "");
   },
   iniciar(){
     if(this.ligado || !Api.configured() || !Auth.user || Auth.user.legacy) return;
@@ -4143,8 +4190,7 @@ const UI = {
       { id:"relacoes", label:"Relações Rep" },
       { id:"capacidade", label:"Capacidade CD" },
       { id:"abastecimento", label:"Nível Abastecimento" },
-      { id:"cd3d", label:"NVL 3D" },
-      { id:"ecommerce", label:"Ecommerce" }
+      { id:"cd3d", label:"NVL 3D" }
     ],
     gestao: [
       { id:"feedbacks", label:"Feedbacks e Advertências", aliases:["Feedbacks"] },
@@ -4184,10 +4230,31 @@ const UI = {
   },
 
   // sub abas que o usuário logado pode ver (permissões vêm da planilha "Logins e Permissões")
-  itemsFor(view){ return (this.subnavConfig[view]||[]).filter(it=>Auth.can(view, it.id)); },
+  // ---- árvore de navegação (segmento > seção > aba). Os ids dos painéis continuam os mesmos de sempre. ----
+  _ix: null,
+  indice(){
+    if(this._ix) return this._ix;
+    const ix = {}; Object.keys(NAV_TREE).forEach(seg=> NAV_TREE[seg].forEach(sec=> sec.tabs.forEach(t=>{ ix[t[0]] = { seg, sec }; })));
+    return (this._ix = ix);
+  },
+  segDe(pane){ const e = this.indice()[pane]; return e ? e.seg : null; },
+  secDe(pane){ const e = this.indice()[pane]; return e ? e.sec : null; },
+  secId(pane){ const s = this.secDe(pane); return s ? s.sec : ""; },
+  legacyView(pane){ for(const v in this.subnavConfig){ if(this.subnavConfig[v].some(i=>i.id===pane)) return v; } return null; },
+  leafOk(pane){ const lv = this.legacyView(pane); return !!lv && Auth.can(lv, pane); },
+  ultimaAba: {},
+  // seções do segmento que o usuário pode abrir; id = primeira aba liberada (é o destino ao clicar na seção)
+  itemsFor(view){
+    return (NAV_TREE[view]||[]).map(sec=>{
+      const tabs = sec.tabs.filter(t=> this.leafOk(t[0]));
+      return tabs.length ? { id:tabs[0][0], label:sec.label, sec:sec.sec, tabs, panes:tabs.map(t=>t[0]), bar:sec.bar } : null;
+    }).filter(Boolean);
+  },
+  leafsFor(view){ return this.itemsFor(view).reduce((a,it)=> a.concat(it.panes), []); },
 
   // vai para uma categoria (e sub aba, se informada) — usado pelo menu lateral e pela barra inferior
   goTo(view, pane){
+    const sg = pane && this.segDe(pane); if(sg) view = sg;   // quem ainda chama goTo("lancamentos", ...) cai no segmento novo
     if(!Auth.can(view, pane || (this.itemsFor(view)[0]||{}).id)) return;
     if(!window.APP_STATE.ready && $("#main-content").style.display!=="block"){
       $("#empty-state").style.display = "none"; $("#main-content").style.display = "block";   // navega mesmo sem dados (cada tela explica o que falta)
@@ -4198,7 +4265,7 @@ const UI = {
 
   // se a view atual não é permitida para este usuário, vai para a primeira que for
   garantirViewPermitida(){
-    if(this.itemsFor(this.currentView).length && Auth.can(this.currentView, this.currentPane)) return;
+    if(this.itemsFor(this.currentView).length && this.segDe(this.currentPane)===this.currentView && Auth.can(this.currentView, this.currentPane)) return;
     const v = Nav.firstView();
     if(!v) return;
     this.currentView = v;
@@ -4462,25 +4529,39 @@ const UI = {
     nav.classList.add("show");
     items.forEach(it=>{
       const btn = document.createElement("button");
-      btn.className = "subnav-btn" + (it.id===this.currentPane ? " active" : "");
+      btn.className = "subnav-btn" + (it.sec===this.secId(this.currentPane) ? " active" : "");
       btn.dataset.pane = it.id;
       btn.textContent = it.label;
-      btn.addEventListener("click", ()=>this.switchPane(it.id));
+      btn.addEventListener("click", ()=>{ const u = this.ultimaAba[it.sec]; this.switchPane(u && it.panes.includes(u) ? u : it.id); });   // volta para a última aba usada na seção
       nav.appendChild(btn);
     });
+    this.buildTabs(items);
+  },
+
+  // abas internas da seção atual (ex.: Quadro | Lançar Quadro)
+  buildTabs(items){
+    const box = $("#tab-nav"); if(!box) return;
+    const cur = (items||this.itemsFor(this.currentView)).find(i=>i.sec===this.secId(this.currentPane));
+    if(!cur || !(cur.bar || cur.tabs.length>1)){ box.innerHTML = ""; box.classList.remove("show"); return; }
+    box.innerHTML = cur.tabs.map(t=>`<button type="button" class="tab-btn${t[0]===this.currentPane?" active":""}" data-pane="${t[0]}">${escapeHtml(t[1])}</button>`).join("");
+    box.classList.add("show");
+    box.querySelectorAll(".tab-btn").forEach(b=> b.addEventListener("click", ()=> this.switchPane(b.dataset.pane)));
   },
 
   switchView(view, force, pane){
+    const sg = pane && this.segDe(pane); if(sg) view = sg;
     if(view===this.currentView && !force) return;
     const items = this.itemsFor(view);
     if(!items.length){ toast("Você não tem acesso a esta área.","error"); return; }
-    this.empilhar((pane && items.some(i=>i.id===pane)) ? pane : items[0].id);
+    const ok = pane && this.leafsFor(view).includes(pane);
+    this.empilhar(ok ? pane : items[0].id);
     this.currentView = view;
     $all(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
     $all(".view").forEach(v=>v.classList.remove("active"));
     $all(".pane").forEach(p=>p.classList.remove("active")); // limpa panes de QUALQUER view
     $("#view-"+view).classList.add("active");
-    this.currentPane = (pane && items.some(i=>i.id===pane)) ? pane : items[0].id;
+    this.currentPane = ok ? pane : items[0].id;
+    this.ultimaAba[this.secId(this.currentPane)] = this.currentPane;
     this.buildSubnav();
     $("#pane-"+this.currentPane).classList.add("active");   // visível antes de desenhar os gráficos
     this.renderPane(this.currentPane);
@@ -4490,12 +4571,13 @@ const UI = {
   },
 
   switchPane(pane){
-    if(!Auth.can(this.currentView, pane)) return;
+    const sg = this.segDe(pane);
+    if(sg && sg !== this.currentView){ this.switchView(sg, true, pane); return; }
+    if(!this.leafOk(pane)) return;
     this.empilhar(pane);
     this.currentPane = pane;
-    $all(".subnav-btn").forEach(b=>{
-      b.classList.toggle("active", b.dataset.pane===pane);
-    });
+    this.ultimaAba[this.secId(pane)] = pane;
+    this.buildSubnav();
     $all(".pane").forEach(p=>p.classList.remove("active"));
     $("#pane-"+pane).classList.add("active");
     this.renderPane(pane);
@@ -4507,7 +4589,7 @@ const UI = {
   renderPane(pane){
     if(this.bloqueada(pane)){ this.telaSenha(pane); return; }
     // avaria não depende do arquivo Núcleo Reposição — sempre pode renderizar
-    if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','crefeitorio','ecommerce','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
+    if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','crefeitorio','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
       const el = $("#pane-"+pane);
       if(el) el.innerHTML = `<div class="panel"><h3 class="adm-h2">Dados ainda não carregados</h3><p class="small-muted">O painel precisa dos dados do Google Sheets para mostrar esta área.</p><button type="button" class="btn btn-primary" onclick="UI.carregarOnline()">Buscar dados online</button></div>`;
       return;
@@ -4517,7 +4599,7 @@ const UI = {
       quadro: renderQuadro, chamada: renderChamada, auditoria: renderAuditoria, comissao: renderComissao,
       cronograma: renderCronograma, cd3d: renderCD3D, individual: renderIndividual, turnover: renderTurnover, ferias: renderFerias, organograma: renderOrganograma, avaria: renderAvaria, operadores: renderOperadores, relacoes: renderRelacoes, capacidade: renderCapacidadeCD, abastecimento: renderAbastecimentoPicking,
       bases: ()=>window.AdminUI && AdminUI.renderBases(), acessos: ()=>window.AdminUI && AdminUI.renderAcessos(), links: ()=>window.AdminUI && AdminUI.renderLinks(), versoes: ()=>window.AdminUI && AdminUI.renderVersoes(), alertas: ()=>window.Alertas && Alertas.renderPane(), tv: ()=>window.PainelTV && PainelTV.renderPane(), parametros: ()=>window.ParametrosUI && ParametrosUI.renderPane(),
-      lfeedback: ()=>window.LancUI && LancUI.renderFeedback(), ladvertencia: ()=>window.LancUI && LancUI.renderAdvertencia(), lsuspensao: ()=>window.LancUI && LancUI.renderSuspensao(), lcoletores: ()=>window.LancUI && LancUI.renderColetores(), crefeitorio: ()=>window.RefeitUI && RefeitUI.renderControle(), ecommerce: ()=>window.EcomUI && EcomUI.renderPane(), ldevolucao: ()=>window.LancUI && LancUI.renderDevolucao(), lferias: ()=>window.LancUI && LancUI.renderFerias(), lavaria: ()=>window.LancUI && LancUI.renderAvaria(), lchamada: ()=>window.LancUI && LancUI.renderChamada(),
+      lfeedback: ()=>window.LancUI && LancUI.renderFeedback(), ladvertencia: ()=>window.LancUI && LancUI.renderAdvertencia(), lsuspensao: ()=>window.LancUI && LancUI.renderSuspensao(), lcoletores: ()=>window.LancUI && LancUI.renderColetores(), crefeitorio: ()=>window.RefeitUI && RefeitUI.renderControle(), ldevolucao: ()=>window.LancUI && LancUI.renderDevolucao(), lferias: ()=>window.LancUI && LancUI.renderFerias(), lavaria: ()=>window.LancUI && LancUI.renderAvaria(), lchamada: ()=>window.LancUI && LancUI.renderChamada(),
       lcertificado: ()=>window.CertUI && CertUI.renderPane(), ruas: ()=>window.RuasUI && RuasUI.renderPane(),
       lquadro: ()=>window.LancUI && LancUI.renderQuadro(), lmissoes: ()=>window.LancUI && LancUI.renderMissoes(), lcapacidade: ()=>window.LancUI && LancUI.renderCapacidade()
     };
@@ -8377,7 +8459,21 @@ const AvState = {
   filtro: { ini: null, fim: null, categoria: null, busca: '' },
   detalheNota: null,
   alertas: [],
+  arquivo: null,          // { nome, em } do último ZIP carregado (salvo neste navegador)
+  restaurado: false,      // já tentou reabrir o último ZIP salvo
+  carregandoSalvo: false,
   CNPJ_ESPERADO: '15464658000202'
+};
+
+// Guarda o último ZIP de XMLs neste navegador (IndexedDB) para não precisar subir de novo a cada visita.
+// O ZIP é reprocessado ao abrir, então melhorias na leitura dos XMLs valem também para o arquivo salvo.
+const AvStore = {
+  DB: "gestao_sta_avaria", ST: "zip",
+  abrir(){ return new Promise((ok, err)=>{ if(!window.indexedDB){ err(new Error("sem IndexedDB")); return; } const q = indexedDB.open(this.DB, 1); q.onupgradeneeded = ()=> q.result.createObjectStore(this.ST); q.onsuccess = ()=> ok(q.result); q.onerror = ()=> err(q.error); }); },
+  async _tx(modo, fn){ const db = await this.abrir(); try{ return await new Promise((ok, err)=>{ const t = db.transaction(this.ST, modo), rq = fn(t.objectStore(this.ST)); t.oncomplete = ()=> ok(rq && rq.result); t.onerror = ()=> err(t.error); t.onabort = ()=> err(t.error); }); } finally { db.close(); } },
+  salvar(buf, nome){ return this._tx("readwrite", st=> st.put({ buf, nome, em: Date.now() }, "ultimo")); },
+  ler(){ return this._tx("readonly", st=> st.get("ultimo")); },
+  limpar(){ return this._tx("readwrite", st=> st.delete("ultimo")); }
 };
 
 // ---- Normalização de motivos baseada nos XMLs reais analisados ----
@@ -9078,7 +9174,7 @@ function abrirAvariaSemArquivo(){
     gestaoBtn.style.pointerEvents = "none";
   }
 
-  // Vai direto para Indicadores > Avaria XML
+  // Vai direto para Indicadores > Avaria > Avaria XML
   UI.switchView('indicadores', true);
   UI.switchPane('avaria');
 
@@ -9135,6 +9231,7 @@ function renderCD3D(){
 function renderAvaria() {
   const pane = document.getElementById('pane-avaria');
   if(!pane) return;
+  if(!AvState.restaurado) avRestaurarSalvo();
   const notas = avNotasFiltradas();
   const cats = avCategorias(notas);
   const totalNotas = notas.length;
@@ -9183,10 +9280,12 @@ function renderAvaria() {
             📂 Carregar ZIP de XMLs
             <input type="file" id="av-zip-input" accept=".zip" style="display:none;">
           </label>
-          ${AvState.notas.length?`<button class="btn btn-outline btn-sm" id="av-limpar">Limpar dados</button>`:''}
+          ${AvState.notas.length?`<button class="btn btn-outline btn-sm" id="av-limpar" title="Limpa a tela e também apaga o ZIP salvo neste navegador">Limpar dados</button>`:''}
         </div>
       </div>
-      ${AvState.notas.length===0?`<div class="hint-box">Carregue um arquivo <strong>.ZIP</strong> contendo os XMLs de NF-e para iniciar a análise.</div>`:`
+      ${AvState.carregandoSalvo?`<div class="hint-box">Abrindo o último ZIP salvo…</div>`:''}
+      ${AvState.arquivo&&AvState.notas.length?`<div class="small-muted" style="margin:0 0 10px;">📦 Último ZIP: <strong>${escapeHtml(AvState.arquivo.nome)}</strong>${AvState.arquivo.em?' · carregado em '+new Date(AvState.arquivo.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''} · salvo neste navegador, abre sozinho nas próximas visitas.</div>`:''}
+      ${AvState.notas.length===0&&!AvState.carregandoSalvo?`<div class="hint-box">Carregue um arquivo <strong>.ZIP</strong> contendo os XMLs de NF-e para iniciar a análise.</div>`:`
         <div class="hint-box" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
           <span style="font-size:12px;"><strong>Baixa TF Comprador</strong> (ex: "BAIXA TF ANDRE", "AVARIA TF WESLEY") somar à <strong>Avaria</strong>?</span>
           <div class="toggle-group" id="av-toggle-tf">
@@ -9422,7 +9521,7 @@ function renderAvaria() {
   `;
 
   document.getElementById('av-zip-input')?.addEventListener('change', avCarregarZip);
-  document.getElementById('av-limpar')?.addEventListener('click', ()=>{ AvState.notas=[]; AvState.filtro={ini:null,fim:null,categoria:null,busca:''}; renderAvaria(); });
+  document.getElementById('av-limpar')?.addEventListener('click', ()=>{ AvState.notas=[]; AvState.arquivo=null; AvState.filtro={ini:null,fim:null,categoria:null,busca:''}; AvStore.limpar().catch(()=>{}); renderAvaria(); });
   document.getElementById('av-dt-ini')?.addEventListener('change', e=>{ AvState.filtro.ini=e.target.value?new Date(e.target.value+'T00:00:00'):null; renderAvaria(); });
   document.getElementById('av-dt-fim')?.addEventListener('change', e=>{ AvState.filtro.fim=e.target.value?new Date(e.target.value+'T23:59:59'):null; renderAvaria(); });
   document.getElementById('av-cat-sel')?.addEventListener('change', e=>{ AvState.filtro.categoria=e.target.value||null; renderAvaria(); });
@@ -9559,41 +9658,70 @@ function avRenderDetalhe(nota) {
   `;
 }
 
+async function avProcessarZip(buf){
+  // carrega JSZip via CDN se não disponível
+  if(typeof JSZip === 'undefined') {
+    await new Promise((res,rej)=>{
+      const sc=document.createElement('script');
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      sc.onload=res; sc.onerror=rej;
+      document.head.appendChild(sc);
+    });
+  }
+  const zip = await JSZip.loadAsync(buf);
+  const novas = [];
+  const proms = [];
+  zip.forEach((relPath, zipEntry) => {
+    if(zipEntry.dir) return;
+    const nome = relPath.split('/').pop();
+    if(!nome.toLowerCase().endsWith('.xml')) return;
+    proms.push(
+      zipEntry.async('string').then(xmlStr => {
+        novas.push(avParseXML(xmlStr, nome));
+      })
+    );
+  });
+  await Promise.all(proms);
+  return novas;
+}
+
+function avAplicarNotas(novas, arquivo){
+  AvState.notas = novas;
+  AvState.filtro = { ini:null, fim:null, categoria:null, busca:'' };
+  AvState.detalheNota = null;
+  AvState.arquivo = arquivo || null;
+}
+
+// reabre o último ZIP salvo (chamado ao abrir a tela de Avaria XML)
+async function avRestaurarSalvo(){
+  if(AvState.restaurado) return;
+  AvState.restaurado = true;
+  if(AvState.notas.length) return;
+  try{
+    const rec = await AvStore.ler();
+    if(!rec || !rec.buf) return;
+    AvState.carregandoSalvo = true; if(UI.currentPane==='avaria') renderAvaria();
+    const novas = await avProcessarZip(rec.buf);
+    if(AvState.notas.length) return;   // o usuário já subiu outro arquivo enquanto isso
+    avAplicarNotas(novas, { nome: rec.nome || 'último ZIP', em: rec.em });
+  }catch(err){ console.warn('Avaria XML: não foi possível reabrir o ZIP salvo', err); }
+  finally{ AvState.carregandoSalvo = false; if(UI.currentPane==='avaria') renderAvaria(); }
+}
+
 async function avCarregarZip(e) {
   const file = e.target.files[0];
   if(!file) return;
   toast('Processando ZIP...');
   try {
-    // carrega JSZip via CDN se não disponível
-    if(typeof JSZip === 'undefined') {
-      await new Promise((res,rej)=>{
-        const s=document.createElement('script');
-        s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-        s.onload=res; s.onerror=rej;
-        document.head.appendChild(s);
-      });
-    }
     const buf = await file.arrayBuffer();
-    const zip = await JSZip.loadAsync(buf);
-    const novas = [];
-    const proms = [];
-    zip.forEach((relPath, zipEntry) => {
-      if(zipEntry.dir) return;
-      const nome = relPath.split('/').pop();
-      if(!nome.toLowerCase().endsWith('.xml')) return;
-      proms.push(
-        zipEntry.async('string').then(xmlStr => {
-          novas.push(avParseXML(xmlStr, nome));
-        })
-      );
-    });
-    await Promise.all(proms);
-    AvState.notas = novas;
-    AvState.filtro = { ini:null, fim:null, categoria:null, busca:'' };
-    AvState.detalheNota = null;
+    const novas = await avProcessarZip(buf);
+    avAplicarNotas(novas, { nome: file.name, em: Date.now() });
+    AvState.restaurado = true;
+    let salvo = true;
+    try{ await AvStore.salvar(buf, file.name); }catch(er){ salvo = false; console.warn('Avaria XML: não foi possível salvar o ZIP', er); }
     const ok = novas.filter(n=>n.ok).length;
     const err = novas.filter(n=>!n.ok).length;
-    toast(`${ok} XML(s) processados${err?' · '+err+' com erro':''}.`, 'success');
+    toast(`${ok} XML(s) processados${err?' · '+err+' com erro':''}.`, 'success', { sub: salvo ? 'ZIP salvo neste navegador: na próxima visita ele abre sozinho.' : 'Não foi possível salvar o ZIP neste navegador.' });
     renderAvaria();
   } catch(err) {
     console.error(err);

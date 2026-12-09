@@ -1,6 +1,18 @@
 /* Núcleo Reposição — modelos de texto dos certificados.
    Use **negrito** no texto; {ano} vira o ano atual. Cada modelo sugere a palavra de destaque e o tipo de selo. */
 const CERT_MODELOS = {
+  lideranca: { nome:"Liderança (padrão)", modelos:[
+    { id:"l-ded", nome:"Dedicação e Excelência", destaque:"Dedicação e Excelência", selo:"semestre",
+      texto:"Pelo comprometimento, dedicação e excelência demonstrados diariamente na execução de suas atividades. Um profissional que se destaca pelo cuidado, responsabilidade e qualidade com que realiza seu trabalho, sendo exemplo de constância e profissionalismo." },
+    { id:"l-lid", nome:"Liderança e Resultados", destaque:"Liderança e Resultados", selo:"semestre",
+      texto:"Pelo desempenho, comprometimento e dedicação na condução das atividades da equipe. Um profissional que demonstra iniciativa, busca alcançar os objetivos estabelecidos e se destaca pelo esforço contínuo na entrega de resultados." },
+    { id:"l-evo", nome:"Comprometimento e Evolução", destaque:"Comprometimento e Evolução", selo:"semestre",
+      texto:"Pela dedicação, responsabilidade e disposição em assumir novos desafios. Um profissional que demonstra vontade de aprender, superar dificuldades e evoluir continuamente, construindo seu caminho na liderança com esforço e comprometimento." },
+    { id:"l-dis", nome:"Disciplina e Responsabilidade", destaque:"Disciplina e Responsabilidade", selo:"semestre",
+      texto:"Pela postura profissional, seriedade e responsabilidade demonstradas no desempenho de suas atividades. Um profissional que demonstra comprometimento, concentração e dedicação ao assumir suas responsabilidades e novos desafios." },
+    { id:"l-pro", nome:"Proatividade e Determinação", destaque:"Proatividade e Determinação", selo:"semestre",
+      texto:"Pela disposição em enfrentar desafios, buscar soluções e contribuir para o bom andamento da operação. Um profissional que demonstra iniciativa, esforço e determinação, não medindo esforços para resolver problemas e superar os desafios da função." }
+  ]},
   repositor: { nome:"Repositor", modelos:[
     { id:"r-prod", nome:"Alta produtividade", destaque:"Produtividade", selo:"mes",
       texto:"recebe este reconhecimento pela **alta produtividade** e pelo **ritmo consistente** de trabalho na reposição.\nCom dedicação e agilidade, superou o desempenho esperado e contribuiu diretamente para o abastecimento das ruas e para o resultado da nossa operação logística em **{ano}**." },
