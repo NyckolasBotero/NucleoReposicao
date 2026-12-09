@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.40.1";
+const APP_VERSAO = "2.41.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.41.0", data:"2026-12-09", titulo:"Painel TV: fundo em movimento e Ritmo em 3 colunas", itens:[
+    "Ranking, quadros de pivô e abastecimento agora têm um desfoque colorido correndo por trás das caixas, com uma faixa de luz passando devagar, para a tela nunca parecer parada (some com o fundo “Estático”).",
+    "Ritmo dividido em 3 colunas — Ritmo (pontos/dia útil), % Semana e % Mês —, todas com a largura das outras. Quem é novo e ainda não tem variação mostra “—” e o ritmo continua alinhado no lugar certo."
+  ]},
   { v:"2.40.1", data:"2026-12-09", titulo:"Painel TV: controles no site, sem botões na TV", itens:[
     "Os botões Pausar e Encerrar saíram da tela da TV. Agora ficam no topo do site, ao lado de Atualizar dados: “Pausar painel” (vira “Retomar painel”) e “Encerrar painel”, visíveis enquanto o painel está aberto.",
     "Na TV, clicar na tela pausada ou a tecla P/espaço também retomam. Removida a segunda logo ao lado de “Desempenho Geral”."
