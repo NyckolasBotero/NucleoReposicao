@@ -1,5 +1,5 @@
 /* Gestão STA – funcionamento como aplicativo (PWA) */
-const VERSION = 'nucleo-v16';
+const VERSION = 'nucleo-v17';
 const CORE = ['./', './index.html', './devolucao_movel.html', './manifest_devolucao.json', './app.js', './changelog.js', './docs_filtros.js', './comissao.js', './admin.js', './alertas.js', './painel_tv.js', './certificados_modelos.js', './certificados.js', './ruas.js', './prev.js', './design.js', './design.css', './regras.js', './parametros.js', './feedbacks.js', './nc.js', './fbdocs.js', './retornos.js', './lancamentos.js', './coletores.js', './devolucao.js', './scanner.js', './manifest.json', './icon-192.png', './icon-512.png', './logo.png', './logo-branco.png', './fotos/equipe-1.jpg', './fotos/equipe-2.jpg', './fotos/equipe-3.jpg'];
 
 self.addEventListener('install', e => {

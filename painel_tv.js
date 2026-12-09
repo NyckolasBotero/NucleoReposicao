@@ -221,7 +221,7 @@ const PainelTV = {
     if(col.mesAnt){ out.push({ h:`${this.h(d.mesAnt.split("/")[0])}<small>pontos</small>`, c:l=>this.n(l.pAnt) }); if(q) out.push({ h:`Qual. mês ant.`, c:l=>this.q(l.qAnt), k:l=>this.qcls(l.qAnt) }); }
     if(col.mesAtu){ out.push({ h:`${this.h(d.mesAtu)}<small>pontos até hoje</small>`, c:l=>this.n(l.pAtu), k:()=>"strong" }); if(q) out.push({ h:`Qual. mês atual`, c:l=>this.q(l.qAtu, l.estAtu), k:l=>this.qcls(l.qAtu) }); }
     if(col.proj) out.push({ h:`Projetado<small>fim do mês</small>`, c:l=>this.n(l.proj), k:()=>"strong proj" });
-    if(col.ritmo) out.push({ h:`Ritmo<small>pontos/dia útil${c.ritmoSemana || c.ritmoMes ? " · variação" : ""}</small>`, c:ritmoTxt, k:()=>"rit-c", w:(c.ritmoSemana && c.ritmoMes) ? "22%" : "" });
+    if(col.ritmo) out.push({ h:`Ritmo<small>pontos/dia útil${c.ritmoSemana || c.ritmoMes ? " · variação" : ""}</small>`, c:ritmoTxt, k:()=>"rit-c", u:(c.ritmoSemana && c.ritmoMes) ? 2 : (c.ritmoSemana || c.ritmoMes) ? 1.5 : 1 });
     return out;
   },
   html(d){
@@ -242,12 +242,14 @@ const PainelTV = {
     const cols = this.colunas(d);
     // todo cabeçalho tem título (reserva 2 linhas) e subtítulo: assim tudo fica alinhado ao topo, na mesma altura
     const hd = h=>{ const m = String(h).split("<small>"); return `<span class="ht">${m[0]}</span><small>${m[1] ? m[1].replace("</small>","") : "&nbsp;"}</small>`; };
-    const thead = `<tr><th class="c">${hd("#")}</th><th>${hd("Colaborador")}</th>${cols.map(c=>`<th class="r">${hd(c.h)}</th>`).join("")}</tr>`;
+    const thead = `<tr><th class="r">${hd("#")}</th><th class="nm">${hd("Colaborador")}</th>${cols.map(c=>`<th class="r">${hd(c.h)}</th>`).join("")}</tr>`;
     const linhas = d.tabela.map((l,i)=>{ const m = d.medal.get(l.cod), n = this.meses(d, l);
-      return `<tr><td class="c pos">${i+1}</td><td class="nm"><div class="nmw">${this.av(l)}<span>${this.h(l.nome)}</span>${m?`<i class="tv-mm">${this.medalha(m, 18)}</i>`:""}${this.selo(n, true)}</div></td>
+      return `<tr><td class="r pos">${i+1}</td><td class="nm"><div class="nmw">${this.av(l)}<span>${this.h(l.nome)}</span>${m?`<i class="tv-mm">${this.medalha(m, 18)}</i>`:""}${this.selo(n, true)}</div></td>
         ${cols.map(c=>`<td class="r ${c.k ? c.k(l) : ""}">${c.c(l)}</td>`).join("")}</tr>`; }).join("");
     const nCols = cols.length + 2;
-    const cg = `<colgroup><col style="width:3.4em"><col style="width:${cols.length > 6 ? "20%" : "24%"}">${cols.map(c=>`<col${c.w ? ` style="width:${c.w}"` : ""}>`).join("")}</colgroup>`;
+    // colunas numéricas com a mesma largura (o ritmo, que traz as variações, ocupa uma fatia maior); colaborador e # fixos
+    const W_NM = 18, W_POS = 3.2, un = cols.reduce((t,c)=> t + (c.u || 1), 0) || 1, uw = (100 - W_NM - W_POS) / un;
+    const cg = `<colgroup><col style="width:${W_POS}%"><col style="width:${W_NM}%">${cols.map(c=>`<col style="width:${((c.u || 1) * uw).toFixed(3)}%">`).join("")}</colgroup>`;
     const obs = cfg.criterio === "combinado"
       ? `Para <b>1º, 2º e 3º lugar</b> avaliamos a <b>pontuação</b> e a <b>qualidade da rua</b> juntas: quanto maior a pontuação e maior o % de qualidade, melhor a posição.`
       : `Para <b>1º, 2º e 3º lugar</b> avaliamos a <b>pontuação</b>: quanto maior a pontuação, melhor a posição.`;
