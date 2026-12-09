@@ -177,11 +177,12 @@ const RetornoQ = {
     (AuditOnline.rows||[]).forEach(x=>add(x.data));
     if(this.dados) this.dados.aud.forEach(x=>add(x.data));
     const nomes = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+    const ft = this.filtrosTela(), st = AuditOnline.state;   // a evolução segue os filtros da tela (repositor, rua, auditor, quadro atual)
     return Array.from(meses.entries()).sort((a,b)=>a[0]<b[0]?-1:1).slice(-18).map(([k,ini])=>{
       const fim = new Date(ini.getFullYear(), ini.getMonth()+1, 0);
-      const qr = this.dados ? this.calcular(ini, fim).tot : null;
+      const qr = (this.dados && !this.dados.diag.falta.length) ? this.calcular(ini, fim, ft).tot : null;
       const qRet = qr ? qr.qualidade : null;
-      const qRua = this.qRuas((AuditOnline.rows||[]).filter(x=>{ const d = dateOnly(x.data); return d>=ini && d<=fim; }));
+      const qRua = this.qRuas(AuditOnline.filtrarRepQuadro((AuditOnline.rows||[]).filter(x=>{ const d = dateOnly(x.data); return d>=ini && d<=fim; }), st));
       return { label:nomes[ini.getMonth()]+"/"+String(ini.getFullYear()).slice(2), ret:qRet, rua:qRua, geral:this.media(qRet, qRua) };
     });
   },
