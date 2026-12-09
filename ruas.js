@@ -218,7 +218,7 @@ const RuasUI = {
   /** só as ruas do bloco, na disposição do CD (eixo central à esquerda, ruas laterais à direita), pintadas pelo mapa de calor */
   svgRecorte(b, qr, met){
     const a = Number(b.ruaIni!=null ? b.ruaIni : b.a), z = Number(b.ruaFim!=null ? b.ruaFim : b.z), ruas = [];
-    for(let n=a;n<=z;n++) ruas.push(n);
+    for(let n=a;n<=z;n++) if((this.estado[n]||[]).length) ruas.push(n);   // ruas sem ninguém atribuído não aparecem
     const ax = ruas.filter(n=>n<=31), top = ruas.filter(n=>n>=41).sort((x,y)=>y-x), bot = ruas.filter(n=>n>=32 && n<=40).sort((x,y)=>x-y);
     let ci = 0; const lat = top.concat(bot), PH = 330, PW = 44, PA = 52, LW = 560, LH = 40, LP = 46;
     const wAx = ax.length ? (ax.length-1)*PA + PW : 0, hLat = lat.length ? lat.length*LP : 0;

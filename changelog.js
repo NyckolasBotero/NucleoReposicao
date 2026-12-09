@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.1";
+const APP_VERSAO = "2.39.2";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.2", data:"2026-12-09", titulo:"Painel TV: pivôs só com ruas atribuídas", itens:[
+    "O recorte do mapa de cada pivô agora mostra só as ruas que têm repositor atribuído; ruas sem ninguém não aparecem."
+  ]},
   { v:"2.39.1", data:"2026-12-09", titulo:"Painel TV: montagem do ranking, cabeçalho alinhado e foto do pivô maior", itens:[
     "O ranking agora entra com efeito de montagem: cabeçalho, pódio, melhores dos 3 meses, aviso e tabela aparecem em sequência. Acontece ao abrir o painel e quando ele volta das telas extras.",
     "Cabeçalho da tabela padronizado: todos os títulos alinhados ao topo e os subtítulos na mesma linha, em todas as colunas.",
