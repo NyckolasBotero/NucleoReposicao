@@ -233,10 +233,18 @@ const PainelTV = {
   colunas(d){
     const c = this.cfgAtual(), col = c.colunas || {}, q = !!c.mostrarQualidade, out = [];
     const dl = v=> v === null || v === undefined ? `<span class="tv-dl na">—</span>` : `<span class="tv-dl ${v>=0?"up":"dn"}">${v>=0?"▲":"▼"} ${fmtNum(Math.abs(v),0)}%</span>`;
-    if(col.media3){ out.push({ h:`Média 3 meses<small>pontos/mês</small>`, c:l=>this.n(l.p3) }); if(q) out.push({ h:`Qual. 3 meses`, c:l=>this.q(l.q3), k:l=>this.qcls(l.q3) }); }
-    if(col.mesAnt){ out.push({ h:`${this.h(d.mesAnt.split("/")[0])}<small>pontos</small>`, c:l=>this.n(l.pAnt) }); if(q) out.push({ h:`Qual. mês ant.`, c:l=>this.q(l.qAnt), k:l=>this.qcls(l.qAnt) }); }
-    if(col.mesAtu){ out.push({ h:`${this.h(d.mesAtu)}<small>pontos até hoje</small>`, c:l=>this.n(l.pAtu), k:()=>"strong" }); if(q) out.push({ h:`Qual. mês atual`, c:l=>this.q(l.qAtu, l.estAtu), k:l=>this.qcls(l.qAtu) }); }
-    if(col.proj) out.push({ h:`Projetado<small>fim do mês</small>`, c:l=>this.n(l.proj), k:()=>"strong proj" });
+    // ordem: média 3 meses · qualidades (3 meses, mês ant., mês atual, diferença) · pontos de cada mês · projeção · ritmo
+    const dq = l=> (l.qAtu === null || l.qAtu === undefined || l.qAnt === null || l.qAnt === undefined) ? null : l.qAtu - l.qAnt;
+    const dqh = l=>{ const v = dq(l); if(v === null) return `<span class="tv-dl na">—</span>`; if(Math.abs(v) < .05) return `<span class="tv-dl na">= 0,0 pp</span>`;
+      return `<span class="tv-dl ${v>0?"up":"dn"}">${v>0?"▲":"▼"} ${fmtNum(Math.abs(v),1)} pp</span>`; };
+    if(col.media3) out.push({ h:`Média 3 meses<small>pontos/mês</small>`, c:l=>this.n(l.p3) });
+    if(q && col.media3) out.push({ h:`Qual. 3 meses<small>média</small>`, c:l=>this.q(l.q3), k:l=>this.qcls(l.q3) });
+    if(q && col.mesAnt) out.push({ h:`Qual. mês ant.<small>${this.h(d.mesAnt.split("/")[0])}</small>`, c:l=>this.q(l.qAnt), k:l=>this.qcls(l.qAnt) });
+    if(q && col.mesAtu) out.push({ h:`Qual. mês atual<small>${this.h(d.mesAtu.split("/")[0])}</small>`, c:l=>this.q(l.qAtu, l.estAtu), k:l=>this.qcls(l.qAtu) });
+    if(q && col.mesAnt && col.mesAtu) out.push({ h:`Dif. qual.<small>atual × anterior</small>`, c:dqh, k:()=>"var" });
+    if(col.mesAnt) out.push({ h:`${this.h(d.mesAnt.split("/")[0])}<small>pontos</small>`, c:l=>this.n(l.pAnt) });
+    if(col.mesAtu) out.push({ h:`${this.h(d.mesAtu.split("/")[0])}<small>pontos até hoje</small>`, c:l=>this.n(l.pAtu), k:()=>"strong" });
+    if(col.proj) out.push({ h:`Projeção<small>fim do mês</small>`, c:l=>this.n(l.proj), k:()=>"strong proj" });
     if(col.ritmo){
       out.push({ h:`Ritmo<small>pontos/dia útil</small>`, c:l=>`<b>${fmtNum(l.ritmo,1)}</b>`, k:()=>"strong" });
       if(c.ritmoSemana) out.push({ h:`% Semana<small>variação</small>`, c:l=>dl(l.dSem), k:()=>"var" });
@@ -286,7 +294,7 @@ const PainelTV = {
       <section class="tv-box tv-lista"><div class="tv-lh"><h2>Desempenho Geral <small>— ordenado pelo mês atual (${ordemTxt})</small></h2></div>
         <div class="tv-th"><table>${cg}<thead>${thead}</thead></table></div>
         <div class="tv-sc" id="tv-sc"><table>${cg}<tbody>${linhas || `<tr><td colspan="${nCols}" class="tv-vazio">Sem dados.</td></tr>`}</tbody></table></div>
-        <div class="tv-rod">${q ? "* qualidade estimada pela média da equipe (sem auditoria no período) · " : ""}Projeção = ritmo por dia útil × dias úteis do mês${cfg.ritmoSemana || cfg.ritmoMes ? ` · ▲▼ ritmo comparado só com o mesmo período: ${cfg.ritmoSemana ? `semana (${d.txtSem}) × semana anterior (${d.txtSem})` : ""}${cfg.ritmoSemana && cfg.ritmoMes ? "; " : ""}${cfg.ritmoMes ? `mês (${d.txtMes}) × ${d.txtMes} do mês anterior` : ""}` : ""}</div></section></div>`;
+        <div class="tv-rod">${q ? "* qualidade estimada pela média da equipe (sem auditoria no período) · Dif. qual. = qualidade do mês atual − mês anterior, em pontos percentuais (pp) · " : ""}Projeção = ritmo por dia útil × dias úteis do mês${cfg.ritmoSemana || cfg.ritmoMes ? ` · ▲▼ ritmo comparado só com o mesmo período: ${cfg.ritmoSemana ? `semana (${d.txtSem}) × semana anterior (${d.txtSem})` : ""}${cfg.ritmoSemana && cfg.ritmoMes ? "; " : ""}${cfg.ritmoMes ? `mês (${d.txtMes}) × ${d.txtMes} do mês anterior` : ""}` : ""}</div></section></div>`;
   },
   rotuloSair(){ return this.previaOn ? "Fechar prévia" : "Encerrar painel"; },
   /** botão "Encerrar painel": na janela própria fecha a janela; na prévia fecha a prévia */
