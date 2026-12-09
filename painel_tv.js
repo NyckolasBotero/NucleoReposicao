@@ -22,8 +22,8 @@ const PainelTV = {
     auraSeq:{ ativa:true, cor:"#4dd8ff" },
     slides:{ fotos:true, pivos:true, abast:true, seg:14, titulo:"EQUIPE REPOSIÇÃO 2026!" }   // telas extras ao fim de cada volta da tabela
   },
-  FOTOS_EQUIPE:["fotos/equipe-1.jpg"],   // fotos da equipe (uma por volta, em ordem); para mais fotos, é só acrescentar o arquivo aqui
-  _fi:0, _cid:0,
+  FOTOS_EQUIPE:[{ src:"fotos/equipe-1.jpg" }, { src:"fotos/equipe-2.jpg" }, { src:"fotos/equipe-3.jpg" }],   // fotos que já vêm no sistema (usadas enquanto não houver fotos enviadas em Parâmetros Painel TV)
+  fotosEquipe:[], _equipeVer:"", _fi:0, _cid:0,
   PRESETS: {
     azul:     { nome:"Azul e laranja", c0:"#0a1f3f", c1:"#2a63b8", c2:"#f28c28", b1:"#4d8fff", b2:"#7be0c3" },
     verde:    { nome:"Verde",          c0:"#06261c", c1:"#1f8f68", c2:"#e0c23a", b1:"#3ee0a0", b2:"#9be37a" },
@@ -368,9 +368,19 @@ const PainelTV = {
     });
     return out;
   },
+  fontes(){
+    if(document.getElementById("tv-fontes")) return;
+    const l = document.createElement("link"); l.id = "tv-fontes"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap"; document.head.appendChild(l);   // sem internet cai em uma fonte serifada do sistema
+  },
+  async equipeCarregar(){
+    try{ const r = await Api.call({ acao:"tv_equipe_ler", ver:this._equipeVer }); if(r && r.ok && !r.same){ this._equipeVer = r.ver || ""; this.fotosEquipe = r.itens || []; } }catch(e){}
+  },
   htmlFoto(s){
-    const c = this.cfgAtual().slides || {}, t = String(c.titulo || "EQUIPE REPOSIÇÃO 2026!");
-    return `<div class="sl-foto"><img src="${this.h(s.src)}" alt=""><div class="sl-fo"><img src="logo-branco.png" alt=""><h2>${this.h(t)}</h2></div></div>`;
+    const c = this.cfgAtual().slides || {}, t = String(s.titulo || c.titulo || "EQUIPE REPOSIÇÃO 2026!"), src = this.h(s.src);
+    return `<div class="sl-foto"><div class="sf-bg" style="background-image:url('${src}')"></div>
+      <div class="sf-stage"><div class="sf-frame"><span class="sf-spin"></span><span class="sf-spin b"></span><div class="sf-in"><img src="${src}" alt=""><i class="sf-shine"></i></div></div></div>
+      <div class="sf-bar"><div class="sf-id"><img src="logo-branco.png" alt=""></div><div class="sf-tx"><h2>${this.h(t)}</h2></div></div></div>`;
   },
   htmlPivo(d, p){
     const R = window.RuasUI, h = s=>this.h(s), cor = R.COR_BLOCO[p.i % R.COR_BLOCO.length];
@@ -404,7 +414,7 @@ const PainelTV = {
     if(!rows.length) return "";
     const r61 = P.ruas61(), r58 = P.os58PorRua(), c61 = P.cards61(), c58 = P.cards58();
     const m61 = Math.max(1, ...r61.map(x=>x.count)), m58 = Math.max(1, ...r58.map(x=>x.count));
-    const grade = (lista, max)=> lista.map(x=>`<div class="ab-c${x.count ? "" : " z"}" style="background:${this.heatCor(x.count, max)}"><span>Rua ${x.rua}</span><b>${x.count}</b></div>`).join("");
+    const grade = (lista, max)=> lista.map((x,i)=>`<div class="ab-c${x.count ? "" : " z"}" style="background:${this.heatCor(x.count, max)};animation-delay:${(.45+i*.02).toFixed(2)}s"><span>Rua ${x.rua}</span><b>${x.count}</b></div>`).join("");
     return `<div class="pv-wrap">
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Abastecimento · Mapa de calor</h1><p>Onde vai descer (tipo 61) e as O.S. pendentes (tipo 58), rua por rua</p></div></header>
       <section class="ab-main">
@@ -414,12 +424,14 @@ const PainelTV = {
   },
   slidesLista(d){
     const c = this.cfgAtual().slides || {}, a = [];
-    if(c.fotos !== false && this.FOTOS_EQUIPE.length) a.push({ tipo:"foto", src:this.FOTOS_EQUIPE[this._fi++ % this.FOTOS_EQUIPE.length] });
+    const pool = this.fotosEquipe.length ? this.fotosEquipe.map(x=>({ src:x.dados, titulo:x.titulo })) : this.FOTOS_EQUIPE;
+    if(c.fotos !== false && pool.length) a.push(Object.assign({ tipo:"foto" }, pool[this._fi++ % pool.length]));
     if(c.pivos !== false) this.pivosDados(d).forEach(p=> a.push({ tipo:"pivo", p }));
     if(c.abast !== false){ const hh = this.htmlAbast(); if(hh) a.push({ tipo:"abast", html:hh }); }
     return a;
   },
-  /** ao fim de cada volta da tabela: foto da equipe → um quadro por pivô → abastecimento → volta ao ranking. Devolve false se foi interrompido. */
+  /** ao fim de cada volta da tabela: foto da equipe → um quadro por pivô → abastecimento → volta ao ranking.
+      As telas se sucedem direto (uma entra por cima da outra, cada uma com um efeito), sem mostrar a tabela entre elas. Devolve false se foi interrompido. */
   async ciclo(){
     const id = ++this._cid, d = this._dados; if(!d || !this.root) return true;
     const c = this.cfgAtual().slides || {}; if(c.fotos === false && c.pivos === false && c.abast === false) return true;
@@ -427,17 +439,21 @@ const PainelTV = {
     if(id !== this._cid || !this.root) return false;
     let lista = []; try{ lista = this.slidesLista(d); }catch(e){ console.error(e); }
     if(!lista.length) return true;
-    const ov = document.createElement("div"); ov.className = "tv-sl"; this.root.appendChild(ov);
-    const seg = Math.min(60, Math.max(5, Number(c.seg) || 14));
+    this.fontes();
+    const host = document.createElement("div"); host.className = "tv-slh"; this.root.appendChild(host);
+    const seg = Math.min(60, Math.max(5, Number(c.seg) || 14)), fx = ["fx-a","fx-b","fx-c","fx-d"];
+    let ant = null, k = 0;
     for(const s of lista){
       if(id !== this._cid || !this.root) return false;
-      try{ ov.innerHTML = s.tipo === "foto" ? this.htmlFoto(s) : s.tipo === "pivo" ? this.htmlPivo(d, s.p) : s.html; }catch(e){ console.error(e); continue; }
-      ov.className = "tv-sl"; void ov.offsetWidth; ov.classList.add("on");
-      if(!await this.esperar(s.tipo === "foto" ? Math.max(8, seg - 3) * 1000 : seg * 1000, id)) return false;
-      ov.classList.remove("on");
-      if(!await this.esperar(700, id)) return false;
+      const el = document.createElement("div"); el.className = "tv-sl " + fx[k++ % fx.length];
+      try{ el.innerHTML = s.tipo === "foto" ? this.htmlFoto(s) : s.tipo === "pivo" ? this.htmlPivo(d, s.p) : s.html; }catch(e){ console.error(e); continue; }
+      host.appendChild(el);
+      if(ant){ const a = ant; setTimeout(()=> a.remove(), 1300); }   // a anterior sai só depois que a nova cobriu a tela
+      ant = el;
+      if(!await this.esperar(seg * 1000, id)) return false;
     }
-    ov.remove(); return id === this._cid;
+    if(ant){ ant.classList.add("sai"); if(!await this.esperar(1000, id)) return false; }
+    host.remove(); return id === this._cid;
   },
 
   /* ------------------------------ tela de carregamento (ao clicar em Play) ------------------------------ */
@@ -519,7 +535,7 @@ const PainelTV = {
     if(this.aberto) return;
     if(!this.pronto()){ toast("Carregue os dados primeiro (Atualizar dados).", "error"); return; }
     this._cfgReal = this.cfg; this.cfg = this.mesclar(this.DEF, cfgForm || {}); this.previaOn = true; this.aberto = true; this._upd = null;
-    await this.fotosCarregar();
+    await Promise.all([this.fotosCarregar(), this.equipeCarregar()]);
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); document.body.appendChild(r); this.root = r;
     this._k = e=>{ if(e.key === "Escape") this.fechar(); }; document.addEventListener("keydown", this._k);
     this.desenhar();
@@ -529,13 +545,13 @@ const PainelTV = {
     if(this.aberto) return;
     this.aberto = true; this._upd = null;
     try{ if(window.AuditOnline && AuditOnline.rows === null) await AuditOnline.load(); }catch(e){}
-    await Promise.all([this.cfgCarregar(), this.fotosCarregar()]);
+    await Promise.all([this.cfgCarregar(), this.fotosCarregar(), this.equipeCarregar()]);
     if(!this.aberto) return;
     document.title = "Painel TV — Gestão STA";
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); r.setAttribute("aria-label","Painel de pontuação");
     document.body.appendChild(r); this.root = r; this.desenhar(); this.fimCarga();
     this._t.push(setInterval(()=> this.relogio(), 20000));
-    this._t.push(setInterval(async ()=>{ if(!this.aberto) return; await this.cfgCarregar(); await this.fotosCarregar(); this.desenhar(); }, 5*60*1000));   // pega mudanças de parâmetros e fotos
+    this._t.push(setInterval(async ()=>{ if(!this.aberto) return; await this.cfgCarregar(); await this.fotosCarregar(); await this.equipeCarregar(); this.desenhar(); }, 5*60*1000));   // pega mudanças de parâmetros e fotos
     this._t.push(setInterval(()=>{ const b = document.getElementById("btn-refresh-online"); if(b && this.aberto) b.click(); }, 15*60*1000));   // recarrega os dados sozinho
     try{ if(!this.modoIframe) this._wl = navigator.wakeLock && await navigator.wakeLock.request("screen"); }catch(e){}
     await this.telaCheia();
@@ -624,7 +640,11 @@ const PainelTV = {
         <div class="tvp-grid">${chk("pulso", c.pulso1, "1º lugar pulsando devagar")}</div>
         <h4 class="tvp-h">Telas extras (ao fim de cada volta da tabela)</h4>
         <div class="tvp-grid">${chk("sl-fotos", (c.slides||{}).fotos !== false, "Foto da equipe", "Uma foto por volta, em ordem (fotos da pasta fotos/)")}${chk("sl-pivos", (c.slides||{}).pivos !== false, "Pivô de cada equipe", "Qualidade por rua (mapa de calor), produção e como a equipe está")}${chk("sl-abast", (c.slides||{}).abast !== false, "Mapa de calor do abastecimento", "Tipo 61 (de onde vai descer) e O.S. 58 pendentes por rua")}</div>
-        <div class="adm-form"><label>Texto sobre a foto<input type="text" id="tvp-sl-titulo" maxlength="60" value="${h((c.slides||{}).titulo || "EQUIPE REPOSIÇÃO 2026!")}"></label>
+        <h4 class="tvp-h">Fotos da equipe</h4>
+        <p class="small-muted">Envie as fotos aqui. Cada volta da tabela mostra uma foto, em ordem. Em cada foto você pode escrever um texto próprio; em branco, vale o texto padrão abaixo. Sem fotos enviadas, o painel usa as 3 fotos que já vêm no sistema.</p>
+        <div id="tvp-eq" class="tve"><p class="small-muted">Carregando fotos...</p></div>
+        <div class="tve-ac"><label class="btn btn-outline btn-sm tve-up">${Icons.svg("plus",16)} Adicionar fotos<input type="file" id="tvp-eq-file" accept="image/*" multiple hidden></label><button type="button" class="btn btn-primary btn-sm" id="tvp-eq-salvar">Salvar fotos e textos</button><span id="tvp-eq-msg" class="small-muted"></span></div>
+        <div class="adm-form"><label>Texto padrão sobre a foto<input type="text" id="tvp-sl-titulo" maxlength="60" value="${h((c.slides||{}).titulo || "EQUIPE REPOSIÇÃO 2026!")}"></label>
           <label>Segundos em cada tela extra<input type="number" id="tvp-sl-seg" min="5" max="60" value="${Number((c.slides||{}).seg)||14}"></label></div>
         <h4 class="tvp-h">Aura ao redor da foto</h4>
         <div class="tvp-auras">${aura(1,"1º lugar")}${aura(2,"2º lugar")}${aura(3,"3º lugar")}
@@ -633,6 +653,7 @@ const PainelTV = {
       <div id="tvp-msg"></div>
       <div class="adm-actions"><button type="button" class="btn btn-outline" id="tvp-padrao">Restaurar padrão</button><button type="button" class="btn btn-primary" id="tvp-salvar">Salvar parâmetros</button></div></div>`;
     const $ = id=> document.getElementById("tvp-"+id);
+    this.equipeUI($);
     const custom = ()=>{ $("cores").style.display = $("preset").value === "custom" ? "" : "none"; };
     $("preset").addEventListener("change", custom); custom();
     $("vel").addEventListener("input", ()=>{ $("vv").textContent = $("vel").value; });
@@ -670,6 +691,54 @@ const PainelTV = {
     });
     $("pip").addEventListener("click", ()=> this.pip());
   },
+  /** envio das fotos da equipe: reduz no navegador, mostra miniatura + texto por foto, ordem e remover */
+  async equipeUI($){
+    const box = $("eq"), msg = t=>{ const m = $("eq-msg"); if(m) m.textContent = t || ""; }, h = x=>this.h(x);
+    let itens = [];
+    try{ const r = await Api.call({ acao:"tv_equipe_ler" }); if(r && r.ok && r.itens) itens = r.itens.map(x=>({ id:x.id, titulo:x.titulo || "", dados:x.dados, novo:false })); else if(r && !r.ok) msg("Atualize o Apps Script (nova versão) para enviar fotos."); }catch(e){}
+    const padrao = ()=> ($("sl-titulo") && $("sl-titulo").value.trim()) || "EQUIPE REPOSIÇÃO 2026!";
+    const desenhar = ()=>{
+      box.innerHTML = itens.map((it,i)=>`<div class="tve-it" data-i="${i}"><img src="${it.dados}" alt=""><div class="tve-f"><input type="text" maxlength="80" data-t placeholder="${h(padrao())}" value="${h(it.titulo)}"><small>Foto ${i+1} · em branco = texto padrão</small></div>
+        <div class="tve-b"><button type="button" class="btn btn-outline btn-sm" data-up${i ? "" : " disabled"} title="Subir">↑</button><button type="button" class="btn btn-outline btn-sm" data-dn${i < itens.length-1 ? "" : " disabled"} title="Descer">↓</button><button type="button" class="btn btn-outline btn-sm" data-rm>Remover</button></div></div>`).join("")
+        || `<p class="small-muted">Nenhuma foto enviada ainda.</p>`;
+      box.querySelectorAll(".tve-it").forEach(row=>{
+        const i = Number(row.dataset.i);
+        row.querySelector("[data-t]").addEventListener("input", e=>{ itens[i].titulo = e.target.value; });
+        row.querySelector("[data-up]").addEventListener("click", ()=>{ if(i > 0){ [itens[i-1], itens[i]] = [itens[i], itens[i-1]]; desenhar(); } });
+        row.querySelector("[data-dn]").addEventListener("click", ()=>{ if(i < itens.length-1){ [itens[i+1], itens[i]] = [itens[i], itens[i+1]]; desenhar(); } });
+        row.querySelector("[data-rm]").addEventListener("click", ()=>{ itens.splice(i, 1); desenhar(); });
+      });
+    };
+    const reduzir = f=> new Promise((ok, err)=>{
+      const fr = new FileReader();
+      fr.onload = ()=>{ const im = new Image(); im.onload = ()=>{
+        const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        let q = .82, d = c.toDataURL("image/jpeg", q); while(d.length > 800000 && q > .4){ q -= .08; d = c.toDataURL("image/jpeg", q); }
+        ok(d); }; im.onerror = ()=> err(new Error("Imagem inválida.")); im.src = fr.result; };
+      fr.onerror = ()=> err(new Error("Não foi possível ler o arquivo.")); fr.readAsDataURL(f);
+    });
+    $("eq-file").addEventListener("change", async e=>{
+      const fs = Array.from(e.target.files || []); e.target.value = "";
+      for(const f of fs){
+        if(itens.length >= 12){ msg("Máximo de 12 fotos."); break; }
+        try{ msg("Preparando " + f.name + "..."); itens.push({ id:Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4), titulo:"", dados:await reduzir(f), novo:true }); desenhar(); msg("Foto adicionada. Clique em Salvar fotos e textos."); }
+        catch(er){ msg(er.message); }
+      }
+    });
+    $("sl-titulo").addEventListener("input", ()=> box.querySelectorAll("[data-t]").forEach(x=>{ x.placeholder = padrao(); }));
+    $("eq-salvar").addEventListener("click", async ()=>{
+      const b = $("eq-salvar"); b.disabled = true;
+      try{
+        for(let i=0;i<itens.length;i++){ const it = itens[i]; if(!it.novo) continue; msg(`Enviando foto ${i+1} de ${itens.length}...`); const r = await Api.call({ acao:"tv_equipe_foto", id:it.id, dados:it.dados }); if(!r || !r.ok) throw new Error((r && r.erro) || "Não foi possível enviar a foto."); it.novo = false; }
+        const r = await Api.call({ acao:"tv_equipe_meta", itens:itens.map(x=>({ id:x.id, titulo:x.titulo.trim() })) });
+        if(!r || !r.ok) throw new Error((r && r.erro) || "Não foi possível salvar.");
+        this._equipeVer = ""; msg("Fotos salvas. O painel na TV se atualiza em até 5 minutos."); toast("Fotos da equipe salvas.");
+      }catch(er){ msg(er.message); }
+      finally{ b.disabled = false; }
+    });
+    desenhar();
+  },
   renderPaneLocal(){ // restaura o padrão apenas no formulário (não grava até clicar em Salvar)
     const guardado = this.cfg; this.cfg = guardado;
     const antes = this.cfgCarregar; this.cfgCarregar = async ()=>false;
@@ -682,7 +751,7 @@ const PainelTV = {
     if(!this.aberto || !this.root || this.previaOn) return;
     const n = new Date(), p = v=>String(v).padStart(2,"0"); this._upd = `${p(n.getHours())}:${p(n.getMinutes())}`;
     this._ver++; this._cacheMes = {};   // dados novos: refaz o histórico de sequência
-    Promise.all([this.cfgCarregar(), this.fotosCarregar()]).then(()=> this.desenhar());
+    Promise.all([this.cfgCarregar(), this.fotosCarregar(), this.equipeCarregar()]).then(()=> this.desenhar());
   }
 };
 window.PainelTV = PainelTV;
