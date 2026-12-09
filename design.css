@@ -1313,6 +1313,7 @@ body.sb-collapsed #sb-versao{ display:none; }
 .tve-it > img{ width:104px; height:72px; object-fit:cover; border-radius:8px; flex:none; }
 .tve-f{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; } .tve-f input{ width:100%; } .tve-f small{ color:var(--muted, #6b7a90); font-size:11.5px; }
 .tve-b{ display:flex; gap:6px; flex:none; }
+.tve-prev{ margin:.2em 0 .9em; padding:.7em 1em; border-radius:10px; background:linear-gradient(95deg,#0a1f3f,#1d4a8f); color:#fff; text-align:center; overflow:hidden; white-space:nowrap; }
 .tve-ac{ display:flex; align-items:center; gap:.8em; flex-wrap:wrap; margin-bottom:.8em; }
 .pv-bq span{ display:block; }
 
