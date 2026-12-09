@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.3";
+const APP_VERSAO = "2.39.4";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.4", data:"2026-12-09", titulo:"Painel TV: novos nomes dos quadros", itens:[
+    "“Melhores dos últimos 3 meses” agora se chama “Destaques Últimos 3 Meses” e “Quadro completo” (a tabela que rola) agora é “Desempenho Geral”."
+  ]},
   { v:"2.39.3", data:"2026-12-09", titulo:"Painel TV: carregamento mais limpo", itens:[
     "A tela de carregamento ficou só com a logo (maior), os círculos animados em volta e o status do que está sendo feito (buscando dados, carregando auditorias, parâmetros e fotos, montando o painel)."
   ]},

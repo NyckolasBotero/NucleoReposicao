@@ -258,10 +258,10 @@ const PainelTV = {
       <section class="tv-hero">
         <div class="tv-box tv-podio"><h2><span>Funcionários do Mês</span><small>${this.h(d.mesDestaque)}</small></h2>
           <div class="tv-pg">${card(ordem[0],2)}${card(ordem[1],1)}${card(ordem[2],3)}</div></div>
-        ${cfg.mostrarTrimestre ? `<div class="tv-box tv-tri"><h2><span>Melhores dos últimos 3 meses</span><small>${this.h(d.rot3)}</small></h2>${tri}</div>` : ""}
+        ${cfg.mostrarTrimestre ? `<div class="tv-box tv-tri"><h2><span>Destaques Últimos 3 Meses</span><small>${this.h(d.rot3)}</small></h2>${tri}</div>` : ""}
       </section>
       ${cfg.mostrarObs ? `<div class="tv-obs">${Icons.svg("info",22)}<p>${obs}</p></div>` : ""}
-      <section class="tv-box tv-lista"><div class="tv-lh"><img src="logo-branco.png" alt="" class="tv-logo2"><h2>Quadro completo <small>— ordenado pelo mês atual (${ordemTxt})</small></h2></div>
+      <section class="tv-box tv-lista"><div class="tv-lh"><img src="logo-branco.png" alt="" class="tv-logo2"><h2>Desempenho Geral <small>— ordenado pelo mês atual (${ordemTxt})</small></h2></div>
         <div class="tv-th"><table>${cg}<thead>${thead}</thead></table></div>
         <div class="tv-sc" id="tv-sc"><table>${cg}<tbody>${linhas || `<tr><td colspan="${nCols}" class="tv-vazio">Sem dados.</td></tr>`}</tbody></table></div>
         <div class="tv-rod">${q ? "* qualidade estimada pela média da equipe (sem auditoria no período) · " : ""}Projeção = ritmo por dia útil × dias úteis do mês${cfg.ritmoSemana || cfg.ritmoMes ? ` · ▲▼ ritmo comparado só com o mesmo período: ${cfg.ritmoSemana ? `semana (${d.txtSem}) × semana anterior (${d.txtSem})` : ""}${cfg.ritmoSemana && cfg.ritmoMes ? "; " : ""}${cfg.ritmoMes ? `mês (${d.txtMes}) × ${d.txtMes} do mês anterior` : ""}` : ""}</div></section></div>`;
@@ -632,7 +632,7 @@ const PainelTV = {
         <div class="tvp-grid">
           ${chk("q", c.mostrarQualidade, "Qualidade (%)", "Desmarcado: nenhuma informação de qualidade aparece.")}
           ${chk("fotos", c.mostrarFotos, "Fotos dos colaboradores", "Cadastradas em Lançar Quadro.")}
-          ${chk("tri", c.mostrarTrimestre, "Melhores dos últimos 3 meses")}
+          ${chk("tri", c.mostrarTrimestre, "Destaques Últimos 3 Meses")}
           ${chk("obs", c.mostrarObs, "Observação sobre 1º, 2º e 3º lugar")}
           ${chk("rs", c.ritmoSemana, "Ritmo × semana anterior", "Subiu ou caiu em relação aos 7 dias anteriores.")}
           ${chk("rm", c.ritmoMes, "Ritmo × mês anterior", "Subiu ou caiu em relação ao mês passado.")}
