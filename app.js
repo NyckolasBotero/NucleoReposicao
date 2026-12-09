@@ -34,9 +34,9 @@ const NAV_TREE = {
     { sec:"projecao", label:"Projeção", tabs:[["projecao","Projeção"]] },
     { sec:"individual", label:"Acompanhamento Individual", tabs:[["individual","Acompanhamento Individual"]] },
     { sec:"avaria", label:"Avaria", tabs:[["avaria","Avaria XML"],["relacoes","Relações Rep"],["lavaria","Lançar Avaria 9712"]] },
-    { sec:"operadores", label:"Produção Operadores", tabs:[["operadores","Produção Operadores"]] },
+    { sec:"operadores", label:"Histórico de Abast.", tabs:[["operadores","Histórico de Abast."]] },
     { sec:"capacidade", label:"Capacidade CD", tabs:[["capacidade","Capacidade CD"],["lcapacidade","Lançar Capacidade"]] },
-    { sec:"abastecimento", label:"Nível Abastecimento", tabs:[["abastecimento","Nível Abastecimento"]] },
+    { sec:"abastecimento", label:"Nível Abastecimento", tabs:[["abastecimento","Nível Abastecimento"],["prev","Saldo Baixo (1707 PREV)"]] },
     { sec:"cd3d", label:"NVL 3D", tabs:[["cd3d","NVL 3D"]] },
     { sec:"lcoletores", label:"Controle de Coletores", tabs:[["lcoletores","Controle de Coletores"]] },
     { sec:"ldevolucao", label:"Devolução de Mercadorias", tabs:[["ldevolucao","Devolução de Mercadorias"]] }
@@ -4185,10 +4185,11 @@ const UI = {
       { id:"projecao", label:"Projeção" },
       { id:"individual", label:"Acompanhamento Individual" },
       { id:"avaria", label:"Avaria XML" },
-      { id:"operadores", label:"Produção Operadores" },
+      { id:"operadores", label:"Histórico de Abast.", aliases:["Produção Operadores"] },
       { id:"relacoes", label:"Relações Rep" },
       { id:"capacidade", label:"Capacidade CD" },
       { id:"abastecimento", label:"Nível Abastecimento" },
+      { id:"prev", label:"Saldo Baixo (1707 PREV)", aliases:["Nível Abastecimento"] },
       { id:"cd3d", label:"NVL 3D" }
     ],
     gestao: [
@@ -4587,7 +4588,7 @@ const UI = {
   renderPane(pane){
     if(this.bloqueada(pane)){ this.telaSenha(pane); return; }
     // avaria não depende do arquivo Núcleo Reposição — sempre pode renderizar
-    if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
+    if(!window.APP_STATE.ready && !['avaria','cd3d','prev','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
       const el = $("#pane-"+pane);
       if(el) el.innerHTML = `<div class="panel"><h3 class="adm-h2">Dados ainda não carregados</h3><p class="small-muted">O painel precisa dos dados do Google Sheets para mostrar esta área.</p><button type="button" class="btn btn-primary" onclick="UI.carregarOnline()">Buscar dados online</button></div>`;
       return;
@@ -4595,7 +4596,7 @@ const UI = {
     const fns = {
       producao: renderProducao, projecao: renderProjecao, feedbacks: renderFeedbacks,
       quadro: renderQuadro, chamada: renderChamada, auditoria: renderAuditoria, comissao: renderComissao,
-      cronograma: renderCronograma, cd3d: renderCD3D, individual: renderIndividual, turnover: renderTurnover, ferias: renderFerias, organograma: renderOrganograma, avaria: renderAvaria, operadores: renderOperadores, relacoes: renderRelacoes, capacidade: renderCapacidadeCD, abastecimento: renderAbastecimentoPicking,
+      cronograma: renderCronograma, cd3d: renderCD3D, individual: renderIndividual, turnover: renderTurnover, ferias: renderFerias, organograma: renderOrganograma, avaria: renderAvaria, operadores: renderOperadores, relacoes: renderRelacoes, capacidade: renderCapacidadeCD, abastecimento: renderAbastecimentoPicking, prev: ()=>PrevUI.renderPane(),
       bases: ()=>window.AdminUI && AdminUI.renderBases(), acessos: ()=>window.AdminUI && AdminUI.renderAcessos(), links: ()=>window.AdminUI && AdminUI.renderLinks(), versoes: ()=>window.AdminUI && AdminUI.renderVersoes(), alertas: ()=>window.Alertas && Alertas.renderPane(), tv: ()=>window.PainelTV && PainelTV.renderPane(), parametros: ()=>window.ParametrosUI && ParametrosUI.renderPane(),
       lfeedback: ()=>window.LancUI && LancUI.renderFeedback(), ladvertencia: ()=>window.LancUI && LancUI.renderAdvertencia(), lsuspensao: ()=>window.LancUI && LancUI.renderSuspensao(), lcoletores: ()=>window.LancUI && LancUI.renderColetores(), ldevolucao: ()=>window.LancUI && LancUI.renderDevolucao(), lferias: ()=>window.LancUI && LancUI.renderFerias(), lavaria: ()=>window.LancUI && LancUI.renderAvaria(), lchamada: ()=>window.LancUI && LancUI.renderChamada(),
       lcertificado: ()=>window.CertUI && CertUI.renderPane(), ruas: ()=>window.RuasUI && RuasUI.renderPane(),
@@ -9778,7 +9779,7 @@ async function avCarregarZip(e) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* MODULE: Produção Operadores 8457 (Indicadores → Produção Operadores)   */
+/* MODULE: Histórico de Abast. 8457 (Indicadores → Histórico de Abast.)   */
 /* Mapa de calor: onde descem mais OS tipo 61 (rua × prédio/nível/apto)  */
 /* ---------------------------------------------------------------------- */
 const Op8457State = {
@@ -9968,6 +9969,12 @@ function renderOperadores() {
   // Blocos com dados, na ordem correta
   const blocosComDados = BLOCOS_ORD.filter(b=>blocoMap.has(b));
 
+  // ranking de ruas por volume de abastecimento (descidas tipo 61) no período, com o anterior para comparar
+  const rankMap = new Map();
+  rowsAtual.forEach(r=>{ if(!r.rua) return; const e = rankMap.get(r.rua)||{ rua:r.rua, n:0, qtd:0, ant:0 }; e.n++; e.qtd += r.qtd||0; rankMap.set(r.rua,e); });
+  rowsAntP.forEach(r=>{ if(!r.rua) return; const e = rankMap.get(r.rua)||{ rua:r.rua, n:0, qtd:0, ant:0 }; e.ant++; rankMap.set(r.rua,e); });
+  const rankRuas = [...rankMap.values()].filter(r=>r.n>0).sort((a,b)=>b.n-a.n || natSort(a.rua,b.rua));
+
   const mc=(label,value,sub='',cor='#123a6b',bg='#fff',border='#dde3ea')=>
     `<div class="card" style="flex:1;min-width:120px;background:${bg};border-color:${border};">
       <div class="card-label">${label}</div>
@@ -9992,7 +9999,7 @@ function renderOperadores() {
     <!-- FILTROS -->
     <div class="panel">
       <div class="panel-header">
-        <h3>Produção Operadores — O.S. Tipo 61 (8457)</h3>
+        <h3>Histórico de Abastecimento — O.S. Tipo 61 (8457)</h3>
         <div class="panel-actions" style="gap:6px;flex-wrap:wrap;">
           ${renderAtalhos(atalhoAtivoPorDatas(Op8457State.ini,Op8457State.fim,ATALHOS_PADRAO),'op8457Atalho',ATALHOS_PADRAO)}
         </div>
@@ -10054,6 +10061,16 @@ function renderOperadores() {
     <div class="panel">
       <div class="panel-header"><h3>Evolução de O.S. — Atual vs Anterior</h3></div>
       <div style="height:240px;"><canvas id="op-chart-comp"></canvas></div>
+    </div>
+
+    <!-- RANKING DE RUAS QUE MAIS RECEBERAM ABASTECIMENTO -->
+    <div class="panel">
+      <div class="panel-header"><h3>Ruas que mais receberam abastecimento (O.S. tipo 61)</h3><span class="panel-note">ordenado do maior para o menor · Δ contra o período anterior</span></div>
+      ${rankRuas.length?`<div style="height:${Math.max(220,Math.min(rankRuas.length,15)*26+40)}px;"><canvas id="op-chart-ruas"></canvas></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto;"><table class="data-table" style="font-size:11.5px;">
+        <thead><tr><th>#</th><th>Rua</th><th class="num">O.S.</th><th class="num">Unidades</th><th class="num">% do total</th><th class="num">Período anterior</th><th class="num">Δ</th></tr></thead>
+        <tbody>${rankRuas.map((r,i)=>{ const d=r.n-r.ant, dp=r.ant>0?d/r.ant*100:null; return `<tr><td>${i+1}</td><td style="font-weight:700;color:#0b2647;">Rua ${escapeHtml(r.rua)}</td><td class="num" style="font-weight:700;">${fmtNum(r.n)}</td><td class="num">${fmtNum(r.qtd)}</td><td class="num">${totalAtual>0?(r.n/totalAtual*100).toFixed(1):'0.0'}%</td><td class="num" style="color:#7a8798;">${fmtNum(r.ant)}</td><td class="num" style="color:${d>0?'#d64545':d<0?'#1a9c62':'#7a8798'};">${d>0?'▲ +':d<0?'▼ ':''}${fmtNum(d)}${dp!==null?' ('+(dp>=0?'+':'')+dp.toFixed(0)+'%)':''}</td></tr>`; }).join('')}</tbody>
+      </table></div>`:`<p class="small-muted">Sem O.S. tipo 61 com rua de destino no período.</p>`}
     </div>
 
     <!-- MÉDIAS POR RUA -->
@@ -10261,6 +10278,16 @@ function renderOperadores() {
   $('#op-dt-ini')?.addEventListener('change',e=>{Op8457State.ini=e.target.value?new Date(e.target.value+'T00:00:00'):null;renderOperadores();});
   $('#op-dt-fim')?.addEventListener('change',e=>{Op8457State.fim=e.target.value?new Date(e.target.value+'T23:59:59'):null;renderOperadores();});
   $('#op-oper-select')?.addEventListener('change',e=>{Op8457State.filtroOp=e.target.value;renderOperadores();});
+
+  // Gráfico: ruas que mais receberam abastecimento
+  if(rankRuas.length && typeof Charts!=="undefined" && typeof Chart!=="undefined" && document.getElementById('op-chart-ruas')){
+    const top = rankRuas.slice(0,15);
+    Charts.make("op-chart-ruas", { type:"bar",
+      data:{ labels: top.map(r=>"Rua "+r.rua), datasets:[
+        { label:"Período atual", data:top.map(r=>r.n), backgroundColor:Charts.colors.blue, borderRadius:3 },
+        { label:"Período anterior", data:top.map(r=>r.ant), backgroundColor:Charts.colors.gray+"88", borderRadius:3 } ] },
+      options: Charts.baseOptions({ indexAxis:"y", scales:{ x:{ beginAtZero:true, ticks:{ precision:0 } } } }) });
+  }
 
   // Gráfico comparativo
   setTimeout(()=>{

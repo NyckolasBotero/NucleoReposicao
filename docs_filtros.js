@@ -55,7 +55,14 @@ const DOC_FILTROS = {
       ["Baixa TF Comprador soma à Avaria?","alternar","toggle-group","av-toggle-tf"],
       ["Mesmo período","alternar","toggle-group","comparativo de períodos"]
     ]},
-    { id:"operadores", menu:"indicadores", nome:"Produção Operadores", filtros:[
+    { id:"prev", menu:"indicadores", nome:"Saldo Baixo (1707 PREV)", filtros:[
+      ["Abaixo de (caixas)","número","inline","pv-lim — só aplica ao clicar em Buscar"],
+      ["Considerar: Abaixo do limite / Todos sem aéreo","alternar","filter-group","toggle-group"],
+      ["Ignorar AE avariado/bloqueado","alternar","filter-group","toggle-group Sim/Não"],
+      ["Rua","select","inline","filtra a tabela de produtos"],
+      ["Buscar produto","busca","inline","pv-busca"]
+    ], obs:"Upload do arquivo 1707 PREV (fica salvo no navegador). Usa QTUNITCX da 8022 Nova." },
+    { id:"operadores", menu:"indicadores", nome:"Histórico de Abast.", filtros:[
       ["Atalhos de período","atalho","atalhos","Mês Atual, Mês Anterior, Últimos 3 Meses, Ano Atual, Ano Anterior, Tudo"],
       ["Data Inicial","data","filter-group","op-dt-ini"],
       ["Data Final","data","filter-group","op-dt-fim"],
