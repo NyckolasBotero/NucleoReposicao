@@ -220,7 +220,7 @@ const RuasUI = {
     const a = Number(b.ruaIni!=null ? b.ruaIni : b.a), z = Number(b.ruaFim!=null ? b.ruaFim : b.z), ruas = [];
     for(let n=a;n<=z;n++) ruas.push(n);
     const ax = ruas.filter(n=>n<=31), top = ruas.filter(n=>n>=41).sort((x,y)=>y-x), bot = ruas.filter(n=>n>=32 && n<=40).sort((x,y)=>x-y);
-    const lat = top.concat(bot), PH = 330, PW = 44, PA = 52, LW = 560, LH = 40, LP = 46;
+    let ci = 0; const lat = top.concat(bot), PH = 330, PW = 44, PA = 52, LW = 560, LH = 40, LP = 46;
     const wAx = ax.length ? (ax.length-1)*PA + PW : 0, hLat = lat.length ? lat.length*LP : 0;
     const hTot = Math.max(ax.length ? PH : 0, hLat), xLat = ax.length ? wAx + 44 : 0, W = xLat + (lat.length ? LW : 0);
     let g = "";
@@ -239,7 +239,7 @@ const RuasUI = {
           + `<text x="${x+110}" y="${cy}" dominant-baseline="middle" font-size="19" font-weight="600" fill="${tx}" fill-opacity=".92">${this.esc(nm(n))}</text>`
           + `<text x="${x+w-14}" y="${cy}" text-anchor="end" dominant-baseline="middle" font-size="${e.q==null?14:22}" font-weight="900" fill="${tx}">${pq}</text>`;
       }
-      return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>${t}</g>`;
+      return `<g class="pv-cell" style="animation-delay:${(.55+ci++*.07).toFixed(2)}s"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>${t}</g>`;
     };
     ax.forEach((n,i)=>{ g += cell(n, i*PA, (hTot-PH)/2, PW, PH, true); });
     lat.forEach((n,i)=>{ g += cell(n, xLat, (hTot-hLat)/2 + i*LP, LW, LH, false); });

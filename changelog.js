@@ -4,9 +4,16 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.38.0";
+const APP_VERSAO = "2.39.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.0", data:"2026-12-09", titulo:"Painel TV: transições, foto emoldurada e envio de fotos", itens:[
+    "As telas extras agora se sucedem direto, uma entrando por cima da outra com efeitos diferentes (deslizar, zoom, círculo, subida), sem voltar para a tabela entre elas; a tabela só reaparece no fim.",
+    "Foto da equipe emoldurada, com bordas arredondadas, luz circulando pela moldura, brilho que passa pela foto e fundo desfocado da própria foto. Funciona com foto em pé ou deitada.",
+    "Barra com a identidade Santa Therezinha entra pela lateral; depois aparece o logo e o nome, em fonte serifada elegante (Cinzel).",
+    "Administração > Parâmetros Painel TV > Fotos da equipe: enviar fotos, texto próprio em cada foto (em branco = texto padrão), mudar a ordem e remover. As 3 fotos já vêm no sistema enquanto nenhuma for enviada.",
+    "Apps Script atualizado (novas ações tv_equipe_ler, tv_equipe_foto, tv_equipe_meta): é preciso reimplantar para o envio de fotos funcionar."
+  ]},
   { v:"2.38.0", data:"2026-12-08", titulo:"Painel TV: carregamento, foto da equipe, pivôs e abastecimento", itens:[
     "Ao clicar em Play, o painel abre com a tela “Carregando painel”: símbolo Santa Therezinha em branco, anel animado e barra de progresso, na identidade da empresa.",
     "A cada volta completa da tabela do ranking, o painel mostra a foto da equipe com o texto “EQUIPE REPOSIÇÃO 2026!” (uma foto por volta, em ordem; as fotos ficam na pasta fotos/).",

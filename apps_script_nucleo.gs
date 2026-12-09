@@ -110,6 +110,9 @@ function doPost(e) {
       if (d.acao === 'tv_cfg_ler') return resposta({ ok: true, config: alertasLerChave('tv_cfg') || {}, admin: ehAdminAlertas(s) });
       if (d.acao === 'tv_cfg_salvar') return resposta(tvCfgSalvar(d, s));
       if (d.acao === 'tv_fotos_ler') return resposta(tvFotosLer());
+      if (d.acao === 'tv_equipe_ler') return resposta(tvEquipeLer(d));
+      if (d.acao === 'tv_equipe_foto') return resposta(tvEquipeFoto(d, s));
+      if (d.acao === 'tv_equipe_meta') return resposta(tvEquipeMeta(d, s));
       if (d.acao === 'push_chave') return resposta(pushChave(s));
       if (d.acao === 'push_inscrever') return resposta(pushInscrever(d, s));
       if (d.acao === 'push_remover') return resposta(pushRemover(d, s));
@@ -133,7 +136,7 @@ function doPost(e) {
 
 /** Ações que só leem: rodam sem a trava global (várias pessoas podem consultar enquanto alguém grava). */
 const LEITURAS_SEM_TRAVA = {
-  admin_listar: 1, admin_historico: 1, alertas_ler: 1, param_ler: 1, tv_cfg_ler: 1, tv_fotos_ler: 1, ruas_historico: 1, ruas_estado_em: 1, push_chave: 1, bases_status: 1, bases_resumo: 1, bases_dias: 1,
+  admin_listar: 1, admin_historico: 1, alertas_ler: 1, param_ler: 1, tv_cfg_ler: 1, tv_fotos_ler: 1, tv_equipe_ler: 1, ruas_historico: 1, ruas_estado_em: 1, push_chave: 1, bases_status: 1, bases_resumo: 1, bases_dias: 1,
   lanc_avaria_listar: 1, lanc_avaria_verificar: 1, lanc_anexo_ler: 1, lanc_base_atualizada: 1, lanc_chamada_dia: 1, lanc_devolucao_listar: 1,
   lanc_feedback_listar: 1, lanc_advertencia_listar: 1, lanc_ferias_listar: 1,
 };
@@ -892,6 +895,50 @@ function tvFotosLer() {
     if (m && f.indexOf('data:image/') === 0) out[m] = f;
   });
   return { ok: true, fotos: out };
+}
+
+/* ===================== Painel TV: fotos da equipe (telas em tela cheia, com texto por foto) ===================== */
+/* Cada foto (já reduzida pelo navegador, ~1600 px) é guardada em pedaços de 40 mil caracteres, porque uma célula aceita no máximo 50 mil. */
+const ABA_EQUIPE_TV = 'FOTOS_EQUIPE_TV';
+const EQUIPE_PARTE = 40000;
+function equipeSheet() { return abaComCabecalho(ABA_EQUIPE_TV, ['Id', 'Parte', 'Dados']); }
+function equipeIdOk(id) { id = String(id || ''); if (!/^[a-z0-9]{4,24}$/.test(id)) throw new Error('Identificador de foto inválido.'); return id; }
+
+/** Qualquer usuário logado lê (o painel abre para todos). Com "ver" igual ao atual, devolve só { same:true } para não baixar tudo de novo. */
+function tvEquipeLer(d) {
+  const meta = alertasLerChave('tv_equipe') || { ver: '', itens: [] };
+  if (d.ver && String(d.ver) === String(meta.ver)) return { ok: true, same: true, ver: meta.ver };
+  const sh = equipeSheet(), ult = sh.getLastRow(), partes = {};
+  if (ult >= 2) sh.getRange(2, 1, ult - 1, 3).getValues().forEach(function (r) { const id = String(r[0]); (partes[id] = partes[id] || [])[Number(r[1])] = String(r[2] || ''); });
+  const itens = (meta.itens || []).map(function (it) { return { id: it.id, titulo: it.titulo || '', dados: (partes[it.id] || []).join('') }; })
+    .filter(function (it) { return it.dados.indexOf('data:image/') === 0; });
+  return { ok: true, ver: meta.ver || '', itens: itens };
+}
+
+/** Grava (ou troca) os dados de uma foto. Só o administrador. */
+function tvEquipeFoto(d, s) {
+  if (!ehAdminAlertas(s)) throw new Error('Só o administrador pode enviar fotos para o Painel TV.');
+  const id = equipeIdOk(d.id), dados = String(d.dados || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(dados)) throw new Error('Foto inválida.');
+  if (dados.length > 900000) throw new Error('Foto grande demais. Escolha outra imagem.');
+  const sh = equipeSheet(), ult = sh.getLastRow();
+  if (ult >= 2) { const v = sh.getRange(2, 1, ult - 1, 1).getValues(); for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === id) sh.deleteRow(i + 2); }
+  const linhas = []; for (let i = 0, k = 0; i < dados.length; i += EQUIPE_PARTE, k++) linhas.push([id, k, dados.substr(i, EQUIPE_PARTE)]);
+  sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 3).setNumberFormat('@').setValues(linhas);
+  registrarLog(s, 'Painel TV (foto da equipe)', id + ' · enviada');
+  return { ok: true };
+}
+
+/** Define a lista (ordem + texto de cada foto) e apaga as fotos que saíram da lista. Só o administrador. */
+function tvEquipeMeta(d, s) {
+  if (!ehAdminAlertas(s)) throw new Error('Só o administrador pode alterar as fotos do Painel TV.');
+  const lista = Array.isArray(d.itens) ? d.itens.slice(0, 12) : [], ids = {};
+  const itens = lista.map(function (it) { const id = equipeIdOk(it.id); ids[id] = 1; return { id: id, titulo: String(it.titulo || '').substring(0, 80) }; });
+  const sh = equipeSheet(), ult = sh.getLastRow();
+  if (ult >= 2) { const v = sh.getRange(2, 1, ult - 1, 1).getValues(); for (let i = v.length - 1; i >= 0; i--) if (!ids[String(v[i][0])]) sh.deleteRow(i + 2); }
+  alertasGravarChave('tv_equipe', { ver: String(new Date().getTime()), itens: itens });
+  registrarLog(s, 'Painel TV (fotos da equipe)', itens.length + ' foto(s)');
+  return { ok: true };
 }
 
 /** Troca (ou remove, com foto vazia) a foto de um colaborador do quadro. */
