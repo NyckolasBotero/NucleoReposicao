@@ -5580,25 +5580,16 @@ function renderProjecao(){
     ? `<div class="hint-box" style="margin-bottom:14px;">📅 Exibindo dados de <strong>${fmtDateBR(minD)}</strong> até <strong>${fmtDateBR(maxD)}</strong> — ${rows.length} registro(s) na 8271</div>`
     : ``;
 
-  const maxCount = Math.max(1, ...ruas61.map(r=>r.count));
-  function heatColor(v){
-    if(v===0) return "#dde3ea";
-    const ratio = v/maxCount;
-    // interpolate from light yellow to deep red
-    const r = 214 + Math.round((255-214)*(1-ratio)*0); // keep simple
-    // simple 3-stop scale: low -> orange, high -> red
-    const stops = [
-      {p:0.0, c:[240,201,110]},
-      {p:0.5, c:[224,138,31]},
-      {p:1.0, c:[214,69,69]}
-    ];
-    let c0=stops[0].c,c1=stops[1].c,p0=0,p1=.5;
-    if(ratio>0.5){ c0=stops[1].c;c1=stops[2].c;p0=.5;p1=1; }
-    const t = (ratio-p0)/(p1-p0||1);
-    const col = c0.map((v0,i)=> Math.round(v0 + (c1[i]-v0)*t));
+  const mkHeat = (max)=> function(v){
+    if(!v) return "#dde3ea";
+    const ratio = Math.min(1, v/Math.max(1,max)), stops = [[240,201,110],[224,138,31],[214,69,69]];
+    let c0 = stops[0], c1 = stops[1], p0 = 0, p1 = .5;
+    if(ratio>0.5){ c0 = stops[1]; c1 = stops[2]; p0 = .5; p1 = 1; }
+    const t = (ratio-p0)/(p1-p0||1), col = c0.map((v0,i)=> Math.round(v0 + (c1[i]-v0)*t));
     return `rgb(${col[0]},${col[1]},${col[2]})`;
-  }
-
+  };
+  const heatColor = mkHeat(Math.max(1, ...ruas61.map(r=>r.count)));
+  const heat58 = mkHeat(Math.max(1, ...os58Rua.map(r=>r.count)));
   $("#proj-content").innerHTML = intervaloBadge + `
     <div class="panel">
       <div class="panel-header"><h3>TIPOOS 61 — Necessidade por Rua</h3><span class="panel-note">Fonte: 8271</span></div>
@@ -5624,15 +5615,15 @@ function renderProjecao(){
         <div class="card"><div class="card-label">58 para hoje</div><div class="card-value">${fmtNum(c58.doDiaHoje)}</div><div class="card-sub">${c58.hoje?fmtDateBR(c58.hoje):'-'}</div></div>
         <div class="card"><div class="card-label">Total de Registros 58</div><div class="card-value">${fmtNum(c58.total)}</div></div>
       </div>
-      <div class="chart-wrap"><canvas id="chart-58-rua"></canvas></div>
+      <div class="panel-header"><h3 style="font-size:13px;">Mapa de Calor — O.S. 58 por Rua</h3></div>
+      <div class="heatmap-grid">
+        ${os58Rua.map(r=>`<div class="heat-cell" style="background:${heat58(r.count)};" title="Rua ${r.rua}: ${r.count} O.S. 58">
+          <span class="heat-rua">Rua ${r.rua}</span><span class="heat-val">${r.count}</span>
+        </div>`).join("") || `<p class="small-muted">Nenhuma O.S. 58 no período.</p>`}
+      </div>
     </div>
   `;
 
-  Charts.make("chart-58-rua", {
-    type:"bar",
-    data:{ labels: os58Rua.map(r=>"Rua "+r.rua), datasets:[{ label:"O.S. 58", data: os58Rua.map(r=>r.count), backgroundColor:Charts.colors.blue, borderRadius:4 }] },
-    options: Charts.baseOptions({ plugins:{ legend:{display:false} } })
-  });
 }
 
 /* ---------------------------------------------------------------------- */
