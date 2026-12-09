@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.4";
+const APP_VERSAO = "2.39.5";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.5", data:"2026-12-09", titulo:"Painel TV: sem barra de rolagem lateral", itens:[
+    "Removida a barra de rolagem que aparecia à direita enquanto o painel carregava (era a da página por trás). A rolagem automática da tabela continua igual."
+  ]},
   { v:"2.39.4", data:"2026-12-09", titulo:"Painel TV: novos nomes dos quadros", itens:[
     "“Melhores dos últimos 3 meses” agora se chama “Destaques Últimos 3 Meses” e “Quadro completo” (a tabela que rola) agora é “Desempenho Geral”."
   ]},
