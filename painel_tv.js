@@ -256,14 +256,14 @@ const PainelTV = {
     const ordemTxt = cfg.criterio === "combinado" ? "pontos × qualidade" : "pontos";
     return `<div class="tv-wrap${cfg.mostrarTrimestre ? "" : " sem-tri"}${cfg.mostrarObs ? "" : " sem-obs"}">
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Ranking de Repositores</h1><p>Dados até ${dd} · ${d.dec} dia(s) útil(eis) no mês</p></div>
-        <div class="tv-clock"><b id="tv-hora"></b><small id="tv-upd"></small></div><div class="tv-bt"><button type="button" class="tv-x tv-pz" id="tv-pz" title="Pausar o painel (tecla P ou espaço)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg><span>Pausar</span></button><button type="button" class="tv-x" id="tv-x" title="${this.rotuloSair()}">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div></header>
+        <div class="tv-clock"><b id="tv-hora"></b><small id="tv-upd"></small></div>${this.previaOn ? `<div class="tv-bt"><button type="button" class="tv-x" id="tv-x" title="${this.rotuloSair()}">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>` : ""}</header>
       <section class="tv-hero">
         <div class="tv-box tv-podio"><h2><span>Funcionários do Mês</span><small>${this.h(d.mesDestaque)}</small></h2>
           <div class="tv-pg">${card(ordem[0],2)}${card(ordem[1],1)}${card(ordem[2],3)}</div></div>
         ${cfg.mostrarTrimestre ? `<div class="tv-box tv-tri"><h2><span>Destaques Últimos 3 Meses</span><small>${this.h(d.rot3)}</small></h2>${tri}</div>` : ""}
       </section>
       ${cfg.mostrarObs ? `<div class="tv-obs">${Icons.svg("info",22)}<p>${obs}</p></div>` : ""}
-      <section class="tv-box tv-lista"><div class="tv-lh"><img src="logo-branco.png" alt="" class="tv-logo2"><h2>Desempenho Geral <small>— ordenado pelo mês atual (${ordemTxt})</small></h2></div>
+      <section class="tv-box tv-lista"><div class="tv-lh"><h2>Desempenho Geral <small>— ordenado pelo mês atual (${ordemTxt})</small></h2></div>
         <div class="tv-th"><table>${cg}<thead>${thead}</thead></table></div>
         <div class="tv-sc" id="tv-sc"><table>${cg}<tbody>${linhas || `<tr><td colspan="${nCols}" class="tv-vazio">Sem dados.</td></tr>`}</tbody></table></div>
         <div class="tv-rod">${q ? "* qualidade estimada pela média da equipe (sem auditoria no período) · " : ""}Projeção = ritmo por dia útil × dias úteis do mês${cfg.ritmoSemana || cfg.ritmoMes ? ` · ▲▼ ritmo comparado só com o mesmo período: ${cfg.ritmoSemana ? `semana (${d.txtSem}) × semana anterior (${d.txtSem})` : ""}${cfg.ritmoSemana && cfg.ritmoMes ? "; " : ""}${cfg.ritmoMes ? `mês (${d.txtMes}) × ${d.txtMes} do mês anterior` : ""}` : ""}</div></section></div>`;
@@ -294,12 +294,11 @@ const PainelTV = {
     if(!this.root) return;
     let d = null; try{ d = this.calc(); }catch(e){ console.error(e); }
     this._dados = d; this._cid++;   // redesenhou: interrompe telas extras em andamento
-    if(!d){ this.root.innerHTML = `<div class="tv-wrap"><div class="tv-vazio">Sem dados para o painel. Atualize os dados e tente de novo.</div><button type="button" class="tv-x" id="tv-x">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>`; }
+    if(!d){ this.root.innerHTML = `<div class="tv-wrap"><div class="tv-vazio">Sem dados para o painel. Atualize os dados e tente de novo.</div>${this.previaOn ? `<button type="button" class="tv-x" id="tv-x">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button>` : ""}</div>`; }
     else this.root.innerHTML = this.html(d);
     this.aplicarTema();
     if(this._montar){ this._montar = false; this.montar(); }
     const x = this.root.querySelector("#tv-x"); if(x) x.onclick = ()=> this.sair();
-    const pz = this.root.querySelector("#tv-pz"); if(pz) pz.onclick = ()=> this.pausar();
     this.relogio(); this.rolar(true);
   },
   relogio(){
@@ -481,9 +480,8 @@ const PainelTV = {
     if(this._rol){ clearInterval(this._rol); this._rol = null; }
     document.documentElement.classList.add("tv-modo");
     const ov = document.createElement("div"); ov.id = "tv-load"; ov.className = "pausa";
-    ov.innerHTML = `<div class="tl-fx"></div><div class="tl-c">${this.logoHtml()}</div>
-      <div class="tv-bt"><button type="button" class="tv-x" data-a="ret"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg><span>Retomar</span></button><button type="button" class="tv-x" data-a="sair">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>`;
-    ov.addEventListener("click", e=>{ const b = e.target.closest("[data-a]"); if(b && b.dataset.a === "sair"){ this.sair(); return; } this.retomar(); });
+    ov.innerHTML = `<div class="tl-fx"></div><div class="tl-c">${this.logoHtml()}</div>`;
+    ov.addEventListener("click", ()=> this.retomar());
     document.body.appendChild(ov);
   },
   retomar(){
@@ -539,7 +537,7 @@ const PainelTV = {
     const w = window.open(location.href.split("#")[0] + "#painel-tv", "nucleo_painel_tv", feat);
     if(!w){ toast("O navegador bloqueou a nova janela. Permita pop-ups deste site e clique de novo.", "error"); return; }
     this._win = w; this.botao(true);
-    this._vig = setInterval(()=>{ if(!this._win || this._win.closed){ clearInterval(this._vig); this._win = null; this.botao(false); } }, 1500);
+    this._vig = setInterval(()=>{ if(!this._win || this._win.closed){ clearInterval(this._vig); this._win = null; this.botao(false); } else this.botaoPausa(); }, 1000);
     if(this.transmitir()) this.moverJanela(w);
   },
   /** se houver 2ª tela, leva a janela para lá (precisa de permissão do navegador; se negar, fica onde abriu) */
@@ -554,7 +552,21 @@ const PainelTV = {
     try{ if(this._win) this._win.close(); }catch(e){}
     this._win = null; if(this._vig) clearInterval(this._vig); this.botao(false);
   },
+  /** botão Pausar/Retomar do site (ao lado de Atualizar dados): comanda a janela do painel */
+  pausarJanela(){
+    try{ const w = this._win; if(w && !w.closed && w.PainelTV){ w.PainelTV.alternarPausa(); } }catch(e){}
+    this.botaoPausa();
+  },
+  botaoPausa(){
+    const b = document.getElementById("btn-tv-pausa"); if(!b) return;
+    const w = this._win, aberto = !!(w && !w.closed); b.style.display = aberto ? "" : "none";
+    let p = false; try{ p = aberto && !!(w.PainelTV && w.PainelTV._pausado); }catch(e){}
+    const t = b.querySelector(".btn-tx"); if(t) t.textContent = p ? "Retomar painel" : "Pausar painel";
+    const ic = b.querySelector("[data-ic]"); if(ic){ const n = p ? "play" : "pause"; if(ic.dataset.ic !== n){ ic.dataset.ic = n; if(window.Icons && Icons.svg) ic.innerHTML = Icons.svg(n, 16); } }
+    b.classList.toggle("tv-pz-on", p); b.title = p ? "Voltar a exibir o ranking na TV" : "Pausar o painel: a TV mostra só a logo";
+  },
   botao(on){
+    this.botaoPausa();
     const b = document.getElementById("btn-tv"); if(!b) return;
     const t = b.querySelector(".btn-tx"); if(t) t.textContent = on ? "Encerrar painel" : "Painel TV";
     b.classList.toggle("tv-on", !!on); b.title = on ? "Fechar a janela do Painel TV" : "Abre o Painel TV em uma nova janela";

@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.40.0";
+const APP_VERSAO = "2.40.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.40.1", data:"2026-12-09", titulo:"Painel TV: controles no site, sem botões na TV", itens:[
+    "Os botões Pausar e Encerrar saíram da tela da TV. Agora ficam no topo do site, ao lado de Atualizar dados: “Pausar painel” (vira “Retomar painel”) e “Encerrar painel”, visíveis enquanto o painel está aberto.",
+    "Na TV, clicar na tela pausada ou a tecla P/espaço também retomam. Removida a segunda logo ao lado de “Desempenho Geral”."
+  ]},
   { v:"2.40.0", data:"2026-12-09", titulo:"Painel TV: botão Pausar", itens:[
     "Novo botão Pausar ao lado de Encerrar painel (também pela tecla P ou espaço). Pausado, o painel mostra só a logo Santa Therezinha pulsando, com os círculos animados e nenhum texto de carregamento.",
     "Para retomar: clique em qualquer lugar, use o botão Retomar (aparece ao mexer o mouse) ou a tecla P/espaço. O ranking volta com o efeito de montagem."
