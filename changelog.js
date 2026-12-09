@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.37.1";
+const APP_VERSAO = "2.37.2";
 
 const NOTAS_VERSAO = [
+  { v:"2.37.2", data:"2026-12-08", titulo:"Atribuição de Ruas: área de cada pivô no mapa", itens:[
+    "Cada bloco de pivô agora tem um fundo colorido translúcido, atrás das ruas, mostrando a área sob o comando dele, com faixa de título (bloco, pivô e % de qualidade).",
+    "Mapa reorganizado com espaços entre os grupos para que nenhuma caixa fique sobre outra: as ruas 32 a 49 ganharam uma coluna própria para o título do bloco e o eixo central ficou mais abaixo."
+  ]},
   { v:"2.37.1", data:"2026-12-08", titulo:"Auditoria e Atribuição de Ruas passam a mostrar o mesmo % de qualidade", itens:[
     "Retornos: ao filtrar um repositor na Auditoria, o peso da rua era recalculado só com as auditorias dele, e o % saía diferente do mostrado na Atribuição de Ruas, no ranking e no PDF. Agora o peso da rua considera todas as auditorias da rua no período, nas duas telas.",
     "Ruas: o card % Qualidade · Ruas da Auditoria ignorava os filtros de repositor, rua, auditor e quadro atual (mostrava o CD inteiro). Agora respeita os mesmos filtros do card de Retornos.",
