@@ -256,7 +256,7 @@ const PainelTV = {
     const ordemTxt = cfg.criterio === "combinado" ? "pontos × qualidade" : "pontos";
     return `<div class="tv-wrap${cfg.mostrarTrimestre ? "" : " sem-tri"}${cfg.mostrarObs ? "" : " sem-obs"}">
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Ranking de Repositores</h1><p>Dados até ${dd} · ${d.dec} dia(s) útil(eis) no mês</p></div>
-        <div class="tv-clock"><b id="tv-hora"></b><small id="tv-upd"></small></div><button type="button" class="tv-x" id="tv-x" title="${this.rotuloSair()}">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></header>
+        <div class="tv-clock"><b id="tv-hora"></b><small id="tv-upd"></small></div><div class="tv-bt"><button type="button" class="tv-x tv-pz" id="tv-pz" title="Pausar o painel (tecla P ou espaço)"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg><span>Pausar</span></button><button type="button" class="tv-x" id="tv-x" title="${this.rotuloSair()}">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div></header>
       <section class="tv-hero">
         <div class="tv-box tv-podio"><h2><span>Funcionários do Mês</span><small>${this.h(d.mesDestaque)}</small></h2>
           <div class="tv-pg">${card(ordem[0],2)}${card(ordem[1],1)}${card(ordem[2],3)}</div></div>
@@ -299,6 +299,7 @@ const PainelTV = {
     this.aplicarTema();
     if(this._montar){ this._montar = false; this.montar(); }
     const x = this.root.querySelector("#tv-x"); if(x) x.onclick = ()=> this.sair();
+    const pz = this.root.querySelector("#tv-pz"); if(pz) pz.onclick = ()=> this.pausar();
     this.relogio(); this.rolar(true);
   },
   relogio(){
@@ -316,6 +317,7 @@ const PainelTV = {
   },
   rolar(reinicia){
     if(this._rol){ clearInterval(this._rol); this._rol = null; }
+    if(this._pausado) return;
     const sc = this.root && this.root.querySelector("#tv-sc"); if(!sc) return;
     let pausa = 60, fase = "desce", parado = false, t0 = Date.now(); if(reinicia) sc.scrollTop = 0;
     const volta = ()=>{
@@ -444,6 +446,7 @@ const PainelTV = {
   /** ao fim de cada volta da tabela: foto da equipe → um quadro por pivô → abastecimento → volta ao ranking.
       As telas se sucedem direto (uma entra por cima da outra, cada uma com um efeito), sem mostrar a tabela entre elas. Devolve false se foi interrompido. */
   async ciclo(){
+    if(this._pausado) return false;
     const id = ++this._cid, d = this._dados; if(!d || !this.root) return true;
     const c = this.cfgAtual().slides || {}; if(c.fotos === false && c.pivos === false && c.abast === false) return true;
     try{ if(c.pivos !== false || c.abast !== false) await this.garantirRuas(); }catch(e){}
@@ -468,12 +471,33 @@ const PainelTV = {
   },
 
   /* ------------------------------ tela de carregamento (ao clicar em Play) ------------------------------ */
+  logoHtml(){
+    return `<div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="95"/><circle class="tl-r1" cx="100" cy="100" r="95"/><circle class="tl-r2" cx="100" cy="100" r="84"/><circle class="tl-r3" cx="100" cy="100" r="73"/></svg><i class="tl-p"></i><img src="logo-branco.png" alt=""></div>`;
+  },
+  /** pausa: a logo fica pulsando na tela (sem nenhum texto de carregamento); clique, espaço ou P retomam */
+  pausar(){
+    if(this._pausado || !this.aberto) return;
+    this._pausado = true; this._cid++;
+    if(this._rol){ clearInterval(this._rol); this._rol = null; }
+    document.documentElement.classList.add("tv-modo");
+    const ov = document.createElement("div"); ov.id = "tv-load"; ov.className = "pausa";
+    ov.innerHTML = `<div class="tl-fx"></div><div class="tl-c">${this.logoHtml()}</div>
+      <div class="tv-bt"><button type="button" class="tv-x" data-a="ret"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg><span>Retomar</span></button><button type="button" class="tv-x" data-a="sair">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>`;
+    ov.addEventListener("click", e=>{ const b = e.target.closest("[data-a]"); if(b && b.dataset.a === "sair"){ this.sair(); return; } this.retomar(); });
+    document.body.appendChild(ov);
+  },
+  retomar(){
+    if(!this._pausado) return;
+    this._pausado = false;
+    const ov = document.querySelector("#tv-load.pausa"); if(ov){ ov.classList.add("sai"); setTimeout(()=> ov.remove(), 900); }
+    if(this.aberto && this.root){ this._montar = true; this.desenhar(); }
+  },
+  alternarPausa(){ this._pausado ? this.retomar() : this.pausar(); },
   carregando(){
     if(document.getElementById("tv-load")) return;
     document.documentElement.classList.add("tv-modo");   // sem barra de rolagem da página por trás do painel
     const el = document.createElement("div"); el.id = "tv-load"; this._tl0 = Date.now();
-    el.innerHTML = `<div class="tl-fx"></div><div class="tl-c">
-      <div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="95"/><circle class="tl-r1" cx="100" cy="100" r="95"/><circle class="tl-r2" cx="100" cy="100" r="84"/><circle class="tl-r3" cx="100" cy="100" r="73"/></svg><i class="tl-p"></i><img src="logo-branco.png" alt=""></div>
+    el.innerHTML = `<div class="tl-fx"></div><div class="tl-c">${this.logoHtml()}
       <p id="tl-st">Buscando os dados mais recentes<span class="tl-d"><i></i><i></i><i></i></span></p></div>`;
     document.body.appendChild(el);
     // se pedir login (sessão vencida), sai da frente para a pessoa conseguir entrar; trava de segurança em 90 s
@@ -552,6 +576,8 @@ const PainelTV = {
     await Promise.all([this.fotosCarregar(), this.equipeCarregar()]);
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); document.body.appendChild(r); this.root = r;
     this._k = e=>{ if(e.key === "Escape") this.fechar(); }; document.addEventListener("keydown", this._k);
+    this._kp = e=>{ if((e.key === "p" || e.key === "P" || e.key === " ") && !/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"")){ e.preventDefault(); this.alternarPausa(); } };
+    document.addEventListener("keydown", this._kp);
     this.desenhar();
   },
   /** abre o painel nesta janela (usado pela janela própria do painel) */
@@ -567,6 +593,8 @@ const PainelTV = {
     document.title = "Painel TV — Gestão STA";
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); r.setAttribute("aria-label","Painel de pontuação");
     document.body.appendChild(r); this.root = r; this.desenhar(); this.fimCarga();
+    this._kp = e=>{ if((e.key === "p" || e.key === "P" || e.key === " ") && !/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||"")){ e.preventDefault(); this.alternarPausa(); } };
+    document.addEventListener("keydown", this._kp);
     this._t.push(setInterval(()=> this.relogio(), 20000));
     this._t.push(setInterval(async ()=>{ if(!this.aberto) return; await this.cfgCarregar(); await this.fotosCarregar(); await this.equipeCarregar(); this.desenhar(); }, 5*60*1000));   // pega mudanças de parâmetros e fotos
     this._t.push(setInterval(()=>{ const b = document.getElementById("btn-refresh-online"); if(b && this.aberto) b.click(); }, 15*60*1000));   // recarrega os dados sozinho
@@ -598,6 +626,8 @@ const PainelTV = {
     try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
     try{ if(this._wl) this._wl.release(); }catch(e){} this._wl = null;
     if(this.root){ this.root.remove(); this.root = null; }
+    this._pausado = false; const pv = document.querySelector("#tv-load.pausa"); if(pv) pv.remove();
+    document.removeEventListener("keydown", this._kp);
     if(!this.modoJanela) document.documentElement.classList.remove("tv-modo");
   },
   /* ------------------------------ Administração > Parâmetros Painel TV ------------------------------ */
