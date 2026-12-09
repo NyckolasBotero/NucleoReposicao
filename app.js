@@ -52,8 +52,7 @@ const NAV_TREE = {
     { sec:"cronograma", label:"Cronograma", tabs:[["cronograma","Cronograma"],["lmissoes","Lançar Missões"]] },
     { sec:"turnover", label:"Turnover", tabs:[["turnover","Turnover"]] },
     { sec:"organograma", label:"Organograma", tabs:[["organograma","Organograma"]] },
-    { sec:"ruas", label:"Atribuição Ruas", tabs:[["ruas","Atribuição Ruas"]] },
-    { sec:"crefeitorio", label:"Controle Refeitório", tabs:[["crefeitorio","Controle Refeitório"]] }
+    { sec:"ruas", label:"Atribuição Ruas", tabs:[["ruas","Atribuição Ruas"]] }
   ],
   admin: [
     { sec:"bases", label:"Bases", tabs:[["bases","Bases"]] },
@@ -93,7 +92,7 @@ const Auth = {
     if(!v || !it) return false;
     // nomes antigos das abas (aliases) continuam valendo para quem já tinha acesso
     if([it.label].concat(it.aliases||[]).some(n=> this._set.has(normPerm(v.aba)+"|"+normPerm(n)))) return true;
-    return paneId==="crefeitorio" && this._set.has(normPerm("Lançamentos")+"|"+normPerm("Liberações Refeitório"));   // quem já tinha a tela antiga na aba Lançamentos
+    return false;
   }
 };
 
@@ -4202,8 +4201,7 @@ const UI = {
       { id:"turnover", label:"Turnover" },
       { id:"ferias", label:"Férias" },
       { id:"organograma", label:"Organograma" },
-      { id:"ruas", label:"Atribuição Ruas" },
-      { id:"crefeitorio", label:"Controle Refeitório", aliases:["Histórico Almoço","Liberações Refeitório"] }
+      { id:"ruas", label:"Atribuição Ruas" }
     ],
     lancamentos: [
       { id:"lfeedback", label:"Lançar Feedback" },
@@ -4283,7 +4281,7 @@ const UI = {
   /* ---- histórico de telas (seta de voltar) ---- */
   hist: [],
   _voltando: false,
-  ORIGEM_PARAM: { comissao:"com", auditoria:"aud", feedbacks:"nc", crefeitorio:"ref" },   // de onde vem → aba dos Parâmetros que abre
+  ORIGEM_PARAM: { comissao:"com", auditoria:"aud", feedbacks:"nc" },   // de onde vem → aba dos Parâmetros que abre
   empilhar(destinoPane){
     if(this._voltando) return;
     if(destinoPane === "parametros" && this.currentPane !== "parametros" && window.ParametrosUI && this.ORIGEM_PARAM[this.currentPane]){
@@ -4589,7 +4587,7 @@ const UI = {
   renderPane(pane){
     if(this.bloqueada(pane)){ this.telaSenha(pane); return; }
     // avaria não depende do arquivo Núcleo Reposição — sempre pode renderizar
-    if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','crefeitorio','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
+    if(!window.APP_STATE.ready && !['avaria','cd3d','bases','acessos','links','parametros','lfeedback','ladvertencia','lsuspensao','lcoletores','lavaria','lchamada','lquadro','lmissoes','lcapacidade','lferias','lcertificado'].includes(pane)){
       const el = $("#pane-"+pane);
       if(el) el.innerHTML = `<div class="panel"><h3 class="adm-h2">Dados ainda não carregados</h3><p class="small-muted">O painel precisa dos dados do Google Sheets para mostrar esta área.</p><button type="button" class="btn btn-primary" onclick="UI.carregarOnline()">Buscar dados online</button></div>`;
       return;
@@ -4599,7 +4597,7 @@ const UI = {
       quadro: renderQuadro, chamada: renderChamada, auditoria: renderAuditoria, comissao: renderComissao,
       cronograma: renderCronograma, cd3d: renderCD3D, individual: renderIndividual, turnover: renderTurnover, ferias: renderFerias, organograma: renderOrganograma, avaria: renderAvaria, operadores: renderOperadores, relacoes: renderRelacoes, capacidade: renderCapacidadeCD, abastecimento: renderAbastecimentoPicking,
       bases: ()=>window.AdminUI && AdminUI.renderBases(), acessos: ()=>window.AdminUI && AdminUI.renderAcessos(), links: ()=>window.AdminUI && AdminUI.renderLinks(), versoes: ()=>window.AdminUI && AdminUI.renderVersoes(), alertas: ()=>window.Alertas && Alertas.renderPane(), tv: ()=>window.PainelTV && PainelTV.renderPane(), parametros: ()=>window.ParametrosUI && ParametrosUI.renderPane(),
-      lfeedback: ()=>window.LancUI && LancUI.renderFeedback(), ladvertencia: ()=>window.LancUI && LancUI.renderAdvertencia(), lsuspensao: ()=>window.LancUI && LancUI.renderSuspensao(), lcoletores: ()=>window.LancUI && LancUI.renderColetores(), crefeitorio: ()=>window.RefeitUI && RefeitUI.renderControle(), ldevolucao: ()=>window.LancUI && LancUI.renderDevolucao(), lferias: ()=>window.LancUI && LancUI.renderFerias(), lavaria: ()=>window.LancUI && LancUI.renderAvaria(), lchamada: ()=>window.LancUI && LancUI.renderChamada(),
+      lfeedback: ()=>window.LancUI && LancUI.renderFeedback(), ladvertencia: ()=>window.LancUI && LancUI.renderAdvertencia(), lsuspensao: ()=>window.LancUI && LancUI.renderSuspensao(), lcoletores: ()=>window.LancUI && LancUI.renderColetores(), ldevolucao: ()=>window.LancUI && LancUI.renderDevolucao(), lferias: ()=>window.LancUI && LancUI.renderFerias(), lavaria: ()=>window.LancUI && LancUI.renderAvaria(), lchamada: ()=>window.LancUI && LancUI.renderChamada(),
       lcertificado: ()=>window.CertUI && CertUI.renderPane(), ruas: ()=>window.RuasUI && RuasUI.renderPane(),
       lquadro: ()=>window.LancUI && LancUI.renderQuadro(), lmissoes: ()=>window.LancUI && LancUI.renderMissoes(), lcapacidade: ()=>window.LancUI && LancUI.renderCapacidade()
     };
