@@ -45,8 +45,6 @@ const Alertas = {
       gerar(){ return Alertas.itensChamada(); } },
     { id:"ferias_venc", nome:"Férias vencendo", icone:"plane", cor:"#d9822b", desc:"Férias vencidas ou que vencem em até 1 mês e ainda não foram agendadas.", padrao:"*",
       gerar(){ return Alertas.itensFeriasVenc(); } },
-    { id:"refeit_aprov", nome:"Refeitório: aprovações e avulsos", icone:"utensils", cor:"#d9822b", desc:"Solicitações de inclusão no refeitório aguardando sua aprovação e avulsos do seu setor para responder (aparecem na hora, sem recarregar).", padrao:"*",
-      gerar(){ return Alertas.itensRefeitorio(); } },
     { id:"sem_anexo", nome:"Documento sem anexo", icone:"file", cor:"#c0392b", desc:"Advertência ou suspensão lançada, mas sem o documento assinado anexado (NC ainda não aplicada).", padrao:"*",
       gerar(){ return Alertas.itensSemAnexo(); } }
   ],
@@ -223,15 +221,6 @@ const Alertas = {
     const cu = filtra(this.itensCustom());
     if(cu.length) grupos.push({ id:"custom", nome:"Lembretes", icone:"clock", cor:"#2f6fce", itens:cu });
     return grupos;
-  },
-  itensRefeitorio(){
-    const n = (window.RefeitUI && RefeitUI.notif) || { aprovacoes:[], avulsos:[] }, ap = n.aprovacoes || [], av = n.avulsos || [], t = ap.length + av.length;
-    if(!t) return [];
-    const partes = [];
-    if(ap.length) partes.push(`${ap.length} inclusão(ões) para aprovar`);
-    if(av.length) partes.push(`${av.length} avulso(s) para responder`);
-    const sig = ap.map(a=>a.id).concat(av.map(a=>a.data+a.cod)).join(",");
-    return [{ key:"refeit|resumo", veto:"refeit|resumo", titulo:`Refeitório: ${t} solicitação(ões) a revisar`, texto:partes.join(" · "), sig:sig, urgente:true, ir:()=>{ Alertas.fechar && Alertas.fechar(); RefeitUI.listaRevisar(); } }];
   },
   total(){ try{ return this.coletar().reduce((n,g)=>n+g.itens.length, 0); }catch(e){ return 0; } },
 

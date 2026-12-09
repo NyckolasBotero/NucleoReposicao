@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.34.0";
+const APP_VERSAO = "2.35.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.35.0", data:"2026-12-08", titulo:"Controle Refeitório removido", itens:[
+    "Retirados por completo: a aba Controle Refeitório (Gestão de Pessoas), a aba Refeitório dos Parâmetros, o alerta de aprovações do refeitório, o perfil de Refeitório na edição de Acessos e as funções do Apps Script. As abas REFEIT_* da planilha ficam como estão e podem ser apagadas à mão.",
+    "Atenção: reimplantar o Apps Script (apps_script_nucleo.gs)."
+  ]},
   { v:"2.34.0", data:"2026-12-08", titulo:"Nova navegação por segmentos e abas + certificado padrão", itens:[
     "O segmento Lançamentos deixou de existir: cada lançamento ficou dentro da sua área, em abas. Gestão (agora Gestão de Pessoas): Quadro Geral [Quadro | Lançar Quadro], Férias [Férias | Lançar Férias], Certificados [Lançar Certificado], Chamada [Chamada | Lançar Chamada] e SAF (Suspensões, Advertências e Feedbacks) [Visão geral | Feedbacks | Advertência | Suspensões, cada uma com seu lançamento]. Lançar Missões ficou em Cronograma.",
     "Indicadores: Avaria reúne Avaria XML, Relações Rep e Lançar Avaria 9712 em abas; Capacidade CD ganhou a aba Lançar Capacidade; Controle de Coletores e Devolução de Mercadorias passaram para Indicadores.",
