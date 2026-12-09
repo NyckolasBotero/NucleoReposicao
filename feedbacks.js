@@ -369,12 +369,12 @@ const FeedbackAdv = {
     `;
 
     Charts.make("chart-fbadv-linha", {
-      type:"line",
+      type:"bar",
       data:{ labels:serie.labels, datasets:[
-        { label:"Feedbacks", data:serie.f, borderColor:Charts.colors.blue, backgroundColor:Charts.colors.blue+"22", tension:.25, fill:true, pointRadius:4 },
-        { label:"Advertências", data:serie.a, borderColor:Charts.colors.red, backgroundColor:Charts.colors.red+"22", tension:.25, fill:true, pointRadius:4 }
+        { label:"Feedbacks", data:serie.f, backgroundColor:Charts.colors.blue, borderRadius:3, stack:"hist" },
+        { label:"Advertências", data:serie.a, backgroundColor:Charts.colors.red, borderRadius:3, stack:"hist" }
       ]},
-      options: Charts.baseOptions({ scales:{ y:{ beginAtZero:true, ticks:{ precision:0 } } } })
+      options: Charts.baseOptions({ scales:{ x:{ stacked:true }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } })
     });
   },
 

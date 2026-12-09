@@ -4,9 +4,17 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.35.0";
+const APP_VERSAO = "2.36.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.36.0", data:"2026-12-08", titulo:"Quadro em cards, SAF empilhado, Atribuição de Ruas com blocos de pivô e Acessos reorganizado", itens:[
+    "Quadro Geral: novos cards com Pivôs, Feedbacks, Suspensões, Advertências e % Qualidade geral da equipe. O botão Tabela | Cards mostra cada pessoa em um card com foto, cargo, feedbacks, advertências, suspensões e % de qualidade geral. A tabela ganhou as colunas Suspensões e % Qualidade.",
+    "SAF > Visão geral: o histórico de feedbacks e advertências agora é gráfico de barras empilhadas.",
+    "Atribuição de Ruas: abre colorida pela qualidade das ruas (dá para trocar para retornos, geral ou repositor). Clique seleciona só uma rua; segure Ctrl para somar várias (Shift seleciona faixa). Ao atribuir ou liberar, as ruas são desmarcadas.",
+    "Atribuição de Ruas: novo quadro Blocos de pivô (Definir blocos…) para dizer quais ruas formam o bloco e quais pivôs o gerenciam, com o % de qualidade do bloco para cada pivô. É a mesma configuração dos Parâmetros da Comissão.",
+    "Atribuição de Ruas: botão Ruas no mapa para escolher quais ruas aparecem (ex.: tirar a rua 1). A escolha fica guardada neste navegador.",
+    "Acessos: a edição de permissões segue o menu novo (Segmento > Seção > Aba), com marcar tudo por segmento e por seção. As permissões já liberadas continuam valendo."
+  ]},
   { v:"2.35.0", data:"2026-12-08", titulo:"Controle Refeitório removido", itens:[
     "Retirados por completo: a aba Controle Refeitório (Gestão de Pessoas), a aba Refeitório dos Parâmetros, o alerta de aprovações do refeitório, o perfil de Refeitório na edição de Acessos e as funções do Apps Script. As abas REFEIT_* da planilha ficam como estão e podem ser apagadas à mão.",
     "Atenção: reimplantar o Apps Script (apps_script_nucleo.gs)."
