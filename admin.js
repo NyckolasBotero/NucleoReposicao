@@ -1043,10 +1043,20 @@ const AdminUI = {
   editarAcesso(mat){
     const u = mat ? (this.acState.lista||[]).find(x=>x.matricula===mat) : null;
     const tem = new Set(u ? u.perms.map(p=>normPerm(p.aba)+"|"+normPerm(p.sub)) : []);
-    const grupos = NAV_VIEWS.map(v=>{
-      const itens = UI.subnavConfig[v.id]||[];
-      return `<fieldset class="adm-fs"><legend><label><input type="checkbox" class="ac-all" data-v="${v.id}"> <strong>${escapeHtml(v.aba)}</strong></label></legend>
-        <div class="adm-checks">${itens.map(it=>`<label class="adm-chk"><input type="checkbox" class="ac-sub" data-v="${v.id}" data-aba="${escapeHtml(v.aba)}" data-sub="${escapeHtml(it.label)}" ${[it.label].concat(it.aliases||[]).some(n=>tem.has(normPerm(v.aba)+"|"+normPerm(n)))?"checked":""}> ${escapeHtml(it.label)}</label>`).join("")}</div></fieldset>`;
+    // Mesma organização do menu: Segmento > Seção > Aba. A permissão continua sendo gravada
+    // na planilha com o nome antigo (Aba / Sub aba), então nada do que já foi liberado se perde.
+    const grupos = NAV_SEGS.map(seg=>{
+      const secoes = (NAV_TREE[seg.id]||[]).map(sc=>{
+        const checks = sc.tabs.map(([pane, rotTab])=>{
+          const lv = UI.legacyView(pane); if(!lv) return "";
+          const v = NAV_VIEWS.find(x=>x.id===lv), it = (UI.subnavConfig[lv]||[]).find(i=>i.id===pane); if(!v || !it) return "";
+          const marcado = [it.label].concat(it.aliases||[]).some(n=>tem.has(normPerm(v.aba)+"|"+normPerm(n)));
+          return `<label class="adm-chk"><input type="checkbox" class="ac-sub" data-v="${seg.id}" data-s="${sc.sec}" data-aba="${escapeHtml(v.aba)}" data-sub="${escapeHtml(it.label)}" ${marcado?"checked":""}> ${escapeHtml(rotTab)}</label>`;
+        }).join("");
+        if(!checks) return "";
+        return `<div class="ac-sec"><label class="ac-sec-t"><input type="checkbox" class="ac-allsec" data-v="${seg.id}" data-s="${sc.sec}"> <strong>${escapeHtml(sc.label)}</strong></label><div class="adm-checks">${checks}</div></div>`;
+      }).join("");
+      return `<fieldset class="adm-fs"><legend><label><input type="checkbox" class="ac-all" data-v="${seg.id}"> <strong>${escapeHtml(seg.aba)}</strong></label></legend>${secoes}</fieldset>`;
     }).join("");
     UI.openModal(`
       <h3 style="margin-top:0;">${u ? "Editar acesso" : "Novo acesso"}</h3>
@@ -1060,12 +1070,21 @@ const AdminUI = {
       <div id="ac-msg"></div>
       <div class="adm-actions"><button class="btn btn-outline" onclick="UI.closeModal()">Cancelar</button><button class="btn btn-primary" id="ac-salvar">Salvar</button></div>`);
     const box = document.getElementById("modal-box");
-    const sync = ()=> box.querySelectorAll(".ac-all").forEach(all=>{
-      const subs = box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"]`);
-      all.checked = subs.length && Array.from(subs).every(c=>c.checked);
-    });
+    const sync = ()=>{
+      box.querySelectorAll(".ac-all").forEach(all=>{
+        const subs = box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"]`);
+        all.checked = subs.length && Array.from(subs).every(c=>c.checked);
+      });
+      box.querySelectorAll(".ac-allsec").forEach(all=>{
+        const subs = box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"][data-s="${all.dataset.s}"]`);
+        all.checked = subs.length && Array.from(subs).every(c=>c.checked);
+      });
+    };
     box.querySelectorAll(".ac-all").forEach(all=> all.addEventListener("change", ()=>{
-      box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"]`).forEach(c=>c.checked = all.checked);
+      box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"]`).forEach(c=>c.checked = all.checked); sync();
+    }));
+    box.querySelectorAll(".ac-allsec").forEach(all=> all.addEventListener("change", ()=>{
+      box.querySelectorAll(`.ac-sub[data-v="${all.dataset.v}"][data-s="${all.dataset.s}"]`).forEach(c=>c.checked = all.checked); sync();
     }));
     box.querySelectorAll(".ac-sub").forEach(c=> c.addEventListener("change", sync));
     sync();

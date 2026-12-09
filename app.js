@@ -5890,7 +5890,8 @@ function getRepositorCodeSet(){
   if(!currentTeam || !currentTeam.cargoDisponivel) return null;
   return currentTeam.repositorCodes;
 }
-const QuadroState = { dataInicial: null, dataFinal: null };
+const QuadroState = { dataInicial: null, dataFinal: null, modo: "tabela", fotos: null, fotosCarregando: false };
+const quadroChaveFoto = c => String(c||"").replace(/\D/g,"").replace(/^0+/,"");
 
 function renderQuadro(){
   const pane = $("#pane-quadro");
@@ -5934,6 +5935,24 @@ function renderQuadro(){
     if(r.isAdvertencia) e.advertencias++;
   });
 
+  // fotos cadastradas em Lançar Quadro (mesma base do Painel TV): carrega uma vez e redesenha
+  if(st.fotos===null && !st.fotosCarregando && Api.configured() && Auth.user){
+    st.fotosCarregando = true;
+    Api.call({ acao:"tv_fotos_ler" }).then(f=>{
+      const m = {}; if(f && f.ok) Object.keys(f.fotos||{}).forEach(k=>{ m[quadroChaveFoto(k)] = f.fotos[k]; });
+      st.fotos = m;
+    }).catch(()=>{ st.fotos = {}; }).then(()=>{ st.fotosCarregando = false; if(st.modo==="cards" && $("#pane-quadro") && $("#pane-quadro").classList.contains("active")) renderQuadro(); });
+  }
+  // pivôs = quem está nos Blocos de pivô (Parâmetros da Comissão / Atribuição de Ruas)
+  const pivoSet = new Set();
+  try{ (ComissaoParams.vigente().blocosPivo||[]).forEach(b=> String(b.cods||"").split(/[^0-9]+/).filter(Boolean).forEach(c=> pivoSet.add(c.replace(/^0+/,"")))); }catch(e){}
+  const fbFull = (typeof FeedbackAdv!=="undefined" && FeedbackAdv.porFuncionario) ? FeedbackAdv.porFuncionario() : new Map();
+  const suspDe = (k, d0, d1)=>{
+    const e = fbFull.get(k); if(!e) return 0;
+    const dentro = r=>{ if(!r.data) return true; const d = dateOnly(r.data); return !(d0 && d < dateOnly(d0)) && !(d1 && d > dateOnly(d1)); };
+    return (e.susp||0) + (e.suspD||[]).filter(dentro).length;
+  };
+
   const cargoOrdem = { LIDER:0, AUXILIAR:1, REPOSITOR:2 };
   const rows = currentTeam.members.map(m=>{
     const fb = fbByEmpFiltrado.get(m.codKey);
@@ -5943,6 +5962,10 @@ function renderQuadro(){
       codKey:m.codKey, cod: m.codigo, nome: registry.get(m.codKey)||m.nome, status:m.statusRaw,
       cargo: m.cargo, cargoRaw: m.cargoRaw,
       feedbacks: fb?fb.feedbacks:0, advertencias: fb?fb.advertencias:0,
+      suspensoes: suspDe(m.codKey, st.dataInicial, st.dataFinal),
+      qualidade: (co && co.qualidade!=null) ? co.qualidade : null, qualEstimada: !!(co && co.qualidadeEstimada),
+      pivo: pivoSet.has(quadroChaveFoto(m.codigo)),
+      foto: (st.fotos && st.fotos[quadroChaveFoto(m.codigo)]) || "",
       os58: prod8460.get(m.codKey)||0,
       missoes: mis ? mis.totalOs : 0,
       pontos: co?co.pontos:0,
@@ -5961,6 +5984,9 @@ function renderQuadro(){
     ? `<div class="hint-box">📅 Filtro ativo: <strong>${st.dataInicial?fmtDateBR(st.dataInicial):'início'}</strong> até <strong>${st.dataFinal?fmtDateBR(st.dataFinal):'hoje'}</strong> — O.S. 58, Missões, Feedbacks e Comissão refletem apenas este período</div>`
     : `<div class="hint-box">📊 Exibindo <strong>todo o histórico</strong> de O.S. 58, Missões, Feedbacks e Comissão. Use o filtro de data para restringir a um período (ex: mês atual).</div>`;
 
+  const totFb = rows.reduce((n,r)=>n+r.feedbacks,0), totAdv = rows.reduce((n,r)=>n+r.advertencias,0), totSusp = rows.reduce((n,r)=>n+r.suspensoes,0);
+  const qs = rows.filter(r=>r.qualidade!=null && !r.qualEstimada).map(r=>r.qualidade), qN = qs.length;
+  const qMedia = qN ? qs.reduce((a,b)=>a+b,0)/qN : null;
   const cargoLabel = { LIDER:"Líder", AUXILIAR:"Auxiliar", REPOSITOR:"Repositor" };
   const cargoTag = (c, raw) => c ? `<span class="tag-${c==='REPOSITOR'?'neutral':c==='LIDER'?'warn':'pos'}">${c==='OUTRO' && raw ? escapeHtml(raw) : (cargoLabel[c]||c)}</span>` : `<span class="small-muted">—</span>`;
 
@@ -5997,15 +6023,36 @@ function renderQuadro(){
         ${currentTeam.cargoCounts.OUTRO>0 ? `<div class="card warn"><div class="card-label">Outro Cargo</div><div class="card-value warn">${fmtNum(currentTeam.cargoCounts.OUTRO)}</div></div>` : ``}
         ${currentTeam.cargoCounts.NAO_INFORMADO>0 ? `<div class="card"><div class="card-label">Sem Cargo Informado</div><div class="card-value">${fmtNum(currentTeam.cargoCounts.NAO_INFORMADO)}</div></div>` : ``}
       </div>
+      <div class="cards-grid">
+        <div class="card"><div class="card-label">🎯 Pivôs</div><div class="card-value">${fmtNum(rows.filter(r=>r.pivo).length)}</div></div>
+        <div class="card"><div class="card-label">💬 Feedbacks</div><div class="card-value">${fmtNum(totFb)}</div></div>
+        <div class="card ${totSusp?'neg':''}"><div class="card-label">⛔ Suspensões</div><div class="card-value ${totSusp?'neg':''}">${fmtNum(totSusp)}</div></div>
+        <div class="card ${totAdv?'neg':''}"><div class="card-label">⚠️ Advertências</div><div class="card-value ${totAdv?'neg':''}">${fmtNum(totAdv)}</div></div>
+        <div class="card ${qMedia==null?'':(qMedia>=90?'pos':qMedia>=80?'warn':'neg')}"><div class="card-label">✅ % Qualidade geral</div><div class="card-value ${qMedia==null?'':(qMedia>=90?'pos':qMedia>=80?'warn':'neg')}">${qMedia==null?'—':fmtNum(qMedia,1)+'%'}</div><div class="small-muted" style="font-size:10.5px">média da equipe${qN?` (${qN} pessoa(s))`:''}</div></div>
+      </div>
       <div class="panel-header">
         <h3>Quadro Consolidado</h3>
         <div class="panel-actions">
+          <span class="qd-tog" id="quadro-modo"><button data-m="tabela" class="${st.modo==='tabela'?'on':''}">Tabela</button><button data-m="cards" class="${st.modo==='cards'?'on':''}">Cards</button></span>
           <button class="btn btn-outline btn-sm" id="btn-export-quadro-pdf">Exportar PDF (1 página)</button>
         </div>
       </div>
+      ${st.modo==="cards" ? `<div class="qd-grid">${rows.map(r=>{
+        const q = r.qualidade, cq = q==null ? "inherit" : (q>=90 ? "#1a9c62" : q>=80 ? "#e08a1f" : "#d64545");
+        const ini = String(r.nome||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+        return `<div class="qd-card" onclick="showEmployeeSummary('${r.codKey}')">
+          <div class="qd-top"><div class="qd-foto" ${r.foto?"":`style="background:hsl(${(Number(String(r.cod).replace(/\D/g,""))*47)%360} 45% 45%)"`}>${r.foto?`<img src="${r.foto}" alt="">`:escapeHtml(ini)}</div>
+            <div><div class="qd-nome">${escapeHtml(r.nome)}</div><div class="qd-sub">${r.cod||'-'} · ${cargoTag(r.cargo, r.cargoRaw)}${r.pivo?' · <span class="tag-warn">Pivô</span>':''}</div><div class="qd-sub">${escapeHtml(r.status||'')}</div></div></div>
+          <div class="qd-kpis">
+            <div class="qd-kpi"><b>Feedbacks</b><i>${r.feedbacks}</i></div>
+            <div class="qd-kpi ${r.advertencias?'neg':''}"><b>Advert.</b><i>${r.advertencias}</i></div>
+            <div class="qd-kpi ${r.suspensoes?'neg':''}"><b>Suspensões</b><i>${r.suspensoes}</i></div>
+          </div>
+          <div class="qd-kpis" style="grid-template-columns:1fr"><div class="qd-kpi"><b>% Qualidade geral${r.qualEstimada?' (média da equipe)':''}</b><i style="color:${cq}">${q==null?'—':fmtNum(q,1)+'%'}</i></div></div>
+        </div>`; }).join("")}</div>` : `
       <div class="table-wrap"><table class="data-table" id="quadro-table">
         <thead><tr>
-          <th>Código</th><th>Funcionário</th><th>Cargo</th><th>Status</th><th>Feedbacks</th><th>Advertências</th>
+          <th>Código</th><th>Funcionário</th><th>Cargo</th><th>Status</th><th>Feedbacks</th><th>Advertências</th><th>Suspensões</th><th>% Qualidade</th>
           ${quadroShowComissao?'<th>Comissão</th>':''}
         </tr></thead>
         <tbody>
@@ -6013,10 +6060,12 @@ function renderQuadro(){
             <td>${r.cod||'-'}</td><td>${escapeHtml(r.nome)}</td><td>${cargoTag(r.cargo, r.cargoRaw)}</td><td>${escapeHtml(r.status)}</td>
             <td>${r.feedbacks}</td>
             <td class="${r.advertencias>0?'cell-neg':''}">${r.advertencias}</td>
+            <td class="${r.suspensoes>0?'cell-neg':''}">${r.suspensoes}</td>
+            <td>${r.qualidade==null?'—':fmtNum(r.qualidade,1)+'%'}</td>
             ${quadroShowComissao?`<td><strong>${fmtBRL(r.comissao)}</strong></td>`:''}
           </tr>`).join("")}
         </tbody>
-      </table></div>
+      </table></div>`}
     </div>
 
     <div class="panel">
@@ -6056,6 +6105,7 @@ function renderQuadro(){
     Export.toPDFSinglePage(document.getElementById("quadro-consolidado-panel"), "quadro-consolidado", "portrait");
   });
 
+  $("#quadro-modo").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; st.modo = b.dataset.m; renderQuadro(); });
   $("#btn-toggle-comissao").addEventListener("click", ()=>{
     quadroShowComissao = !quadroShowComissao;
     renderQuadro();

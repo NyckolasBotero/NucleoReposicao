@@ -1,12 +1,15 @@
 /* Núcleo Reposição — Gestão > Atribuição Ruas
    Mapa 2D (visão de cima) do CD, ruas 1 a 49: 1–31 no eixo central (da esquerda para a direita), 41–49 no bloco de cima e 32–40 no bloco de baixo.
-   · clique seleciona (várias ruas; Shift+clique seleciona faixa) · botão direito atribui repositor às ruas selecionadas
+   · clique seleciona UMA rua · Ctrl+clique soma/tira ruas · Shift+clique seleciona faixa · botão direito atribui repositor às ruas selecionadas
+   · depois de atribuir/liberar a seleção é limpa · já abre colorido pela qualidade das ruas
+   · blocos de pivô (os mesmos da Comissão): faixa de ruas + pivôs responsáveis, com o % de qualidade do bloco para cada pivô
+   · "Ruas no mapa": escolha quais ruas aparecer (ex.: tirar a rua 1); a escolha fica guardada neste navegador
    · cada rua mostra o repositor, % qualidade retornos, ruas e geral dele e a produção média (O.S. 58 por dia trabalhado)
    · tudo que muda é gravado no Apps Script: estado atual + histórico (data e hora) na planilha de dados e cópia na Quadro_Repositores. */
 const RuasUI = {
   W:1760, H:1090, MIN:1, MAX:49,
   estado:{}, pessoas:[], hist:[], sel:new Set(), ancora:null,
-  periodo:"mes", colorir:"repositor", zoom:1, filtroHist:"",
+  periodo:"mes", colorir:"rua", zoom:1, filtroHist:"", ocultas:null, KEY_OCULTAS:"nuc_ruas_ocultas",
   carregando:false, carregado:false, erro:null, quando:null, ocupado:false,
 
   /* ---------------- geometria ---------------- */
@@ -16,6 +19,36 @@ const RuasUI = {
     return { x:1010, y:760+(n-32)*34, w:690, h:28, v:false };
   },
   ruas(){ const a = []; for(let n=this.MIN;n<=this.MAX;n++) a.push(n); return a; },
+  /* ruas escondidas do mapa (preferência de cada pessoa, guardada no navegador) */
+  getOcultas(){
+    if(!this.ocultas){
+      let l = []; try{ l = JSON.parse(localStorage.getItem(this.KEY_OCULTAS)||"[]"); }catch(e){}
+      this.ocultas = new Set((Array.isArray(l)?l:[]).map(Number).filter(n=>n>=this.MIN && n<=this.MAX));
+    }
+    return this.ocultas;
+  },
+  setOcultas(set){
+    this.ocultas = set;
+    try{ localStorage.setItem(this.KEY_OCULTAS, JSON.stringify(Array.from(set).sort((a,b)=>a-b))); }catch(e){}
+  },
+  visiveis(){ const o = this.getOcultas(); return this.ruas().filter(n=>!o.has(n)); },
+
+  /* ---------------- blocos de pivô (mesma configuração da Comissão) ---------------- */
+  blocos(){
+    let p = null; try{ p = ComissaoParams.vigente(); }catch(e){}
+    return (p && Array.isArray(p.blocosPivo)) ? p.blocosPivo : [];
+  },
+  dig(v){ return String(v==null?"":v).replace(/\D/g,"").replace(/^0+/,""); },
+  codsDe(b){ return String(b.cods||"").split(/[^0-9]+/).filter(Boolean).map(c=>c.replace(/^0+/,"")); },
+  blocoDaRua(n){ return this.blocos().filter(b=> n>=Number(b.ruaIni) && n<=Number(b.ruaFim)); },
+  nomePessoa(cod){ const p = (this.pessoas||[]).find(x=>this.dig(x.mat)===this.dig(cod)); return p ? p.nome : ""; },
+  /** qualidade (auditorias de rua) do bloco no período escolhido */
+  qualBloco(b){
+    if(!(window.AuditOnline && AuditOnline.rows)) return { q:null, n:0 };
+    const { ini, fim } = this.faixa(), a = Number(b.ruaIni), z = Number(b.ruaFim);
+    const rs = AuditOnline.rows.filter(r=>{ const d = dateOnly(r.data); if(d<ini || d>fim) return false; const n = Number(String(r.rua).replace(/\D/g,"")); return n>=a && n<=z; });
+    return { q: rs.length ? AuditOnline.qualidadeDe(rs) : null, n: rs.length };
+  },
   ck(mat){ return normStr(String(mat||"")); },
 
   /* ---------------- util ---------------- */
@@ -116,14 +149,17 @@ const RuasUI = {
   svg(met){
     const reps = Array.from(new Set(Object.keys(this.estado).flatMap(r=>this.matsDe(r)))).sort();
     let g = `<path class="rs-out" d="M30 370 H990 V10 H1730 V1075 H990 V720 H30 Z"/>`;
-    this.ruas().forEach(n=>{
+    const kq = this.colorir==="repositor" ? "geral" : this.colorir;   // qual % aparece na rua e pinta o mapa
+    this.visiveis().forEach(n=>{
       const p = this.geom(n), rs = this.estado[n]||[], sel = this.sel.has(n);
       const m0 = rs.length ? met.get(this.ck(rs[0].mat)) : null;
-      const geral = rs.length>1 ? this.media(...[0,1].map(i=>{ const x = met.get(this.ck(rs[i].mat)); return x ? x.geral : null; })) : (m0 ? m0.geral : null);
+      const vals = rs.map(x=>{ const m = met.get(this.ck(x.mat)); return m ? m[kq] : null; }).filter(v=>v!=null);
+      const geral = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
       let fill = "";
-      if(rs.length) fill = this.colorir==="qualidade" ? this.corQ(geral) : this.corRep(rs[0].mat, reps);
+      if(rs.length) fill = this.colorir==="repositor" ? this.corRep(rs[0].mat, reps) : this.corQ(geral);
       const nomes = rs.length ? this.curto(rs[0].nome) + (rs.length>1 ? ` +${rs.length-1}` : "") : "livre";
-      const tip = `Rua ${n}` + (rs.length ? " — " + rs.map(x=>{ const m = met.get(this.ck(x.mat)); return this.titulo(x.nome) + (m ? ` · Retornos ${this.fq(m.ret)} · Ruas ${this.fq(m.rua)} · Geral ${this.fq(m.geral)} · Prod. ${m.media!=null?fmtNum(m.media,0)+"/dia":"—"}` : ""); }).join(" | ") : " — sem repositor");
+      const bl = this.blocoDaRua(n).map(b=>`${b.nome||"bloco"}${this.codsDe(b).length?" (pivô: "+this.codsDe(b).map(c=>this.curto(this.nomePessoa(c))||c).join(", ")+")":""}`).join("; ");
+      const tip = `Rua ${n}` + (bl ? ` [${bl}]` : "") + (rs.length ? " — " + rs.map(x=>{ const m = met.get(this.ck(x.mat)); return this.titulo(x.nome) + (m ? ` · Retornos ${this.fq(m.ret)} · Ruas ${this.fq(m.rua)} · Geral ${this.fq(m.geral)} · Prod. ${m.media!=null?fmtNum(m.media,0)+"/dia":"—"}` : ""); }).join(" | ") : " — sem repositor");
       let t = "";
       if(p.v){
         const cx = p.x+p.w/2;
@@ -134,7 +170,7 @@ const RuasUI = {
         const cy = p.y+p.h/2;
         t = `<text class="rs-n" x="${p.x+12}" y="${cy}" dominant-baseline="middle">Rua ${n}</text>`
           + `<text class="rs-nm" x="${p.x+92}" y="${cy}" dominant-baseline="middle">${this.esc(nomes)}</text>`
-          + (rs.length ? `<text class="rs-q" x="${p.x+p.w-12}" y="${cy}" text-anchor="end" dominant-baseline="middle">Ret ${this.fq(m0&&m0.ret)} · Ruas ${this.fq(m0&&m0.rua)} · Geral ${this.fq(geral)}${m0&&m0.media!=null ? " · "+fmtNum(m0.media,0)+"/dia" : ""}</text>` : "");
+          + (rs.length ? `<text class="rs-q" x="${p.x+p.w-12}" y="${cy}" text-anchor="end" dominant-baseline="middle">Ret ${this.fq(m0&&m0.ret)} · Ruas ${this.fq(m0&&m0.rua)} · Geral ${this.fq(m0&&m0.geral)}${m0&&m0.media!=null ? " · "+fmtNum(m0.media,0)+"/dia" : ""}</text>` : "");
       }
       g += `<g class="rs-rua${sel?" sel":""}${rs.length?"":" vazia"}" data-r="${n}"><title>${this.esc(tip)}</title><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="5"${fill?` fill="${fill}"`:""}/>${t}</g>`;
     });
@@ -160,9 +196,10 @@ const RuasUI = {
         <div class="adm-head-r"><span class="small-muted">${this.quando?("atualizado "+this.quando.toLocaleTimeString("pt-BR")):""}</span><button class="btn btn-outline btn-sm" id="rs-reload">↻ Atualizar</button></div></div>
       <div class="rs-bar">
         <label>Período dos %<select id="rs-per">${periodos.map(p=>`<option value="${p[0]}" ${this.periodo===p[0]?"selected":""}>${p[1]}</option>`).join("")}</select></label>
-        <label>Colorir por<select id="rs-col"><option value="repositor" ${this.colorir==="repositor"?"selected":""}>Repositor</option><option value="qualidade" ${this.colorir==="qualidade"?"selected":""}>Qualidade geral</option></select></label>
+        <label>Colorir por<select id="rs-col">${[["rua","Qualidade das ruas"],["ret","Qualidade dos retornos"],["geral","Qualidade geral"],["repositor","Repositor"]].map(o=>`<option value="${o[0]}" ${this.colorir===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></label>
+        <button class="btn btn-outline btn-sm" id="rs-vis" title="Escolher quais ruas aparecem no mapa">Ruas no mapa${this.getOcultas().size?` (${this.getOcultas().size} oculta${this.getOcultas().size>1?"s":""})`:""}</button>
         <span class="rs-zoom"><button class="btn btn-outline btn-sm" id="rs-z-" title="Diminuir">−</button><button class="btn btn-outline btn-sm" id="rs-z0" title="Ajustar à tela">Ajustar</button><button class="btn btn-outline btn-sm" id="rs-z+" title="Ampliar">+</button></span>
-        <span class="small-muted rs-dica">Clique seleciona · Shift+clique seleciona faixa · botão direito atribui</span>
+        <span class="small-muted rs-dica">Clique seleciona uma rua · Ctrl+clique soma ruas · Shift+clique seleciona faixa · botão direito atribui</span>
       </div>
       <div class="rs-main"><div class="rs-mapwrap" id="rs-mapa">${this.svg(met)}</div><aside class="rs-side" id="rs-lado"></aside></div>
       <div id="rs-hist"></div>
@@ -204,12 +241,98 @@ const RuasUI = {
       <div class="table-wrap rs-tb"><table class="data-table"><thead><tr><th>Repositor</th><th>Ruas</th><th class="num">Geral</th><th class="num">Prod./dia</th></tr></thead><tbody>
         ${lista.map(r=>{ const m = met.get(this.ck(r.mat)) || {}; return `<tr class="clickable" data-sel="${this.esc(r.ruas.join(","))}"><td>${this.esc(r.mat)} - ${this.esc(this.curto(r.nome))}</td><td>${r.ruas.join(", ")}</td><td class="num" style="color:${this.corQ(m.geral)}"><strong>${this.fq(m.geral)}</strong></td><td class="num">${m.media!=null?fmtNum(m.media,0):"—"}</td></tr>`; }).join("") || `<tr><td colspan="4" class="small-muted">Nenhuma rua atribuída ainda.</td></tr>`}
       </tbody></table></div>
+      ${this.htmlBlocos()}
       ${livres.length ? `<p class="small-muted"><strong>Sem rua:</strong> ${livres.map(p=>this.esc(this.curto(p.nome))).join(", ")}</p>` : ""}
       <p class="small-muted rs-leg">Retornos / Ruas / Geral = % de qualidade do repositor no período (Geral = média dos dois). Prod. média = O.S. 58 por dia trabalhado.</p>`;
     const on = (id, fn)=>{ const b = box.querySelector("#"+id); if(b) b.addEventListener("click", fn); };
     on("rs-a-set", ()=>this.abrirAtribuir("substituir")); on("rs-a-add", ()=>this.abrirAtribuir("adicionar"));
+    on("rs-b-cfg", ()=>this.abrirBlocos());
     on("rs-a-free", ()=>this.abrirLiberar()); on("rs-a-clr", ()=>{ this.sel.clear(); this.renderMapa(); });
     box.querySelectorAll("tr[data-sel]").forEach(tr=>tr.addEventListener("click", ()=>{ this.sel = new Set(tr.dataset.sel.split(",").map(Number)); this.renderMapa(); }));
+  },
+
+  /* ---------------- blocos de pivô ---------------- */
+  htmlBlocos(){
+    const bs = this.blocos();
+    const linhas = [];
+    bs.forEach(b=>{
+      const { q, n } = this.qualBloco(b), cods = this.codsDe(b);
+      const quem = cods.length ? cods : [""];
+      quem.forEach((c,i)=>{
+        const nome = c ? (this.curto(this.nomePessoa(c)) || c) : "—";
+        linhas.push(`<tr><td>${i===0?`<strong>${this.esc(b.nome||"sem nome")}</strong>`:""}</td><td>${i===0?this.esc(b.ruaIni)+" a "+this.esc(b.ruaFim):""}</td><td>${this.esc(nome)}</td><td class="num" style="color:${this.corQ(q)}"><strong>${this.fq(q)}</strong>${i===0&&n?` <small class="small-muted">(${n})</small>`:""}</td></tr>`);
+      });
+    });
+    return `<h4>Blocos de pivô <button class="btn btn-outline btn-sm" id="rs-b-cfg" style="float:right">Definir blocos…</button></h4>
+      <div class="table-wrap rs-tb"><table class="data-table"><thead><tr><th>Bloco</th><th>Ruas</th><th>Pivô</th><th class="num">Qualidade do bloco</th></tr></thead><tbody>
+      ${linhas.join("") || `<tr><td colspan="4" class="small-muted">Nenhum bloco definido. Clique em "Definir blocos…" para dizer quais ruas formam o bloco de cada pivô.</td></tr>`}
+      </tbody></table></div>
+      <p class="small-muted rs-leg">Qualidade do bloco = auditorias de rua do período nas ruas do bloco (entre parênteses, quantas). É a mesma regra da Comissão, que usa estes blocos para os pivôs.</p>`;
+  },
+  abrirBlocos(){
+    const todos = (this.pessoas||[]);
+    this._bl = this.blocos().map(b=>({ nome:b.nome||"", ruaIni:b.ruaIni, ruaFim:b.ruaFim, cods:this.codsDe(b) }));
+    const sels = Array.from(this.sel).sort((a,b)=>a-b);
+    const desenhar = ()=>{
+      const box = document.getElementById("rs-bl-lista"); if(!box) return;
+      box.innerHTML = this._bl.map((b,i)=>`<div class="rs-bl" data-i="${i}">
+        <div class="rs-bl-t"><input type="text" data-f="nome" placeholder="Nome do bloco (ex.: Bloco A)" value="${this.esc(b.nome)}">
+          <label>Rua inicial<input type="number" min="${this.MIN}" max="${this.MAX}" data-f="ruaIni" value="${this.esc(b.ruaIni)}"></label>
+          <label>Rua final<input type="number" min="${this.MIN}" max="${this.MAX}" data-f="ruaFim" value="${this.esc(b.ruaFim)}"></label>
+          <button type="button" class="btn btn-outline btn-sm" data-x="${i}">Remover</button></div>
+        <div class="small-muted">Pivô(s) que gerenciam este bloco:</div>
+        <div class="rs-bl-p">${todos.slice().sort((x,y)=>x.nome.localeCompare(y.nome)).map(p=>`<label class="rs-chk"><input type="checkbox" data-c="${this.esc(this.dig(p.mat))}" ${b.cods.indexOf(this.dig(p.mat))>=0?"checked":""}> ${this.esc(this.curto(p.nome))} <small>${this.esc(p.mat)}</small></label>`).join("") || `<span class="small-muted">Lista de pessoas indisponível.</span>`}</div></div>`).join("") || `<p class="small-muted">Nenhum bloco ainda.</p>`;
+      box.querySelectorAll(".rs-bl").forEach(el=>{
+        const i = Number(el.dataset.i);
+        el.querySelectorAll("input[data-f]").forEach(x=>x.addEventListener("input", ()=>{ this._bl[i][x.dataset.f] = x.value; }));
+        el.querySelectorAll("input[data-c]").forEach(x=>x.addEventListener("change", ()=>{ const c = x.dataset.c, a = this._bl[i].cods, k = a.indexOf(c); if(x.checked && k<0) a.push(c); if(!x.checked && k>=0) a.splice(k,1); }));
+        el.querySelector("[data-x]").addEventListener("click", ()=>{ this._bl.splice(i,1); desenhar(); });
+      });
+    };
+    UI.openModal(`<h3 style="margin-top:0">Blocos de pivô</h3>
+      <p class="small-muted">Cada bloco é uma faixa de ruas ligada a um ou mais pivôs. O % de qualidade do bloco vale para o(s) pivô(s) dele e é usado na Comissão.</p>
+      <div id="rs-bl-lista" class="rs-bls"></div>
+      <div style="margin:8px 0"><button type="button" class="btn btn-outline btn-sm" id="rs-bl-add">+ Adicionar bloco</button>${sels.length>1?` <button type="button" class="btn btn-outline btn-sm" id="rs-bl-sel">+ Bloco com as ruas selecionadas (${sels[0]} a ${sels[sels.length-1]})</button>`:""}</div>
+      <div class="adm-actions"><button class="btn btn-outline" onclick="UI.closeModal()">Cancelar</button><button class="btn btn-primary" id="rs-bl-ok">Salvar blocos</button></div>`);
+    document.getElementById("rs-bl-add").addEventListener("click", ()=>{ this._bl.push({ nome:"", ruaIni:"", ruaFim:"", cods:[] }); desenhar(); });
+    const bs = document.getElementById("rs-bl-sel");
+    if(bs) bs.addEventListener("click", ()=>{ this._bl.push({ nome:"", ruaIni:sels[0], ruaFim:sels[sels.length-1], cods:[] }); desenhar(); });
+    document.getElementById("rs-bl-ok").addEventListener("click", async ()=>{
+      const out = [];
+      for(const b of this._bl){
+        const a = Number(b.ruaIni), z = Number(b.ruaFim);
+        if(!(a>=this.MIN && z<=this.MAX && a<=z)){ toast("Confira as ruas do bloco "+(b.nome||"sem nome")+": inicial e final entre "+this.MIN+" e "+this.MAX+", inicial menor ou igual à final.", "error"); return; }
+        out.push({ nome:String(b.nome||"").trim(), ruaIni:a, ruaFim:z, cods:b.cods.join(", ") });
+      }
+      const btn = document.getElementById("rs-bl-ok"); btn.disabled = true; btn.textContent = "Salvando…";
+      try{
+        ComissaoParams.vigente().blocosPivo = out;
+        const ok = await ComissaoParams.persistir();
+        UI.closeModal(); this.renderTudo();
+        toast(ok ? "Blocos de pivô salvos" : (ComissaoParams.status || "Salvo neste navegador"), ok ? "success" : "warn");
+      }catch(e){ toast("Não foi possível salvar os blocos", "error", { sub:e && e.message ? e.message : String(e) }); btn.disabled = false; btn.textContent = "Salvar blocos"; }
+    });
+    desenhar();
+  },
+
+  /* ---------------- ruas visíveis no mapa ---------------- */
+  abrirVisiveis(){
+    const oc = new Set(this.getOcultas());
+    UI.openModal(`<h3 style="margin-top:0">Ruas no mapa</h3>
+      <p class="small-muted">Desmarque as ruas que você não quer ver. A escolha fica guardada neste navegador e vale sempre que abrir a tela.</p>
+      <div class="rs-vgrid">${this.ruas().map(n=>`<label class="rs-chk"><input type="checkbox" data-n="${n}" ${oc.has(n)?"":"checked"}> Rua ${n}</label>`).join("")}</div>
+      <div style="margin:8px 0;display:flex;gap:6px"><button type="button" class="btn btn-outline btn-sm" id="rs-v-all">Marcar todas</button><button type="button" class="btn btn-outline btn-sm" id="rs-v-none">Desmarcar todas</button></div>
+      <div class="adm-actions"><button class="btn btn-outline" onclick="UI.closeModal()">Cancelar</button><button class="btn btn-primary" id="rs-v-ok">Aplicar</button></div>`);
+    const cks = ()=>Array.from(document.querySelectorAll(".rs-vgrid input"));
+    document.getElementById("rs-v-all").addEventListener("click", ()=>cks().forEach(c=>c.checked = true));
+    document.getElementById("rs-v-none").addEventListener("click", ()=>cks().forEach(c=>c.checked = false));
+    document.getElementById("rs-v-ok").addEventListener("click", ()=>{
+      const novo = new Set(cks().filter(c=>!c.checked).map(c=>Number(c.dataset.n)));
+      if(novo.size>=this.ruas().length){ toast("Deixe pelo menos uma rua visível.", "error"); return; }
+      this.setOcultas(novo);
+      novo.forEach(n=>this.sel.delete(n));
+      UI.closeModal(); this.renderTudo();
+    });
   },
 
   pessoasRep(todos){
@@ -223,6 +346,7 @@ const RuasUI = {
     $id("rs-reload").addEventListener("click", ()=>this.atualizarTudo());
     $id("rs-per").addEventListener("change", e=>{ this.periodo = e.target.value; this.renderMapa(); });
     $id("rs-col").addEventListener("change", e=>{ this.colorir = e.target.value; this.renderMapa(); });
+    $id("rs-vis").addEventListener("click", ()=>this.abrirVisiveis());
     $id("rs-z-").addEventListener("click", ()=>{ this.zoom = Math.max(.6, +(this.zoom-.2).toFixed(2)); this.renderMapa(); });
     $id("rs-z+").addEventListener("click", ()=>{ this.zoom = Math.min(2.6, +(this.zoom+.2).toFixed(2)); this.renderMapa(); });
     $id("rs-z0").addEventListener("click", ()=>{ this.zoom = 1; this.renderMapa(); });
@@ -230,8 +354,10 @@ const RuasUI = {
     const rua = ev=>{ const g = ev.target.closest && ev.target.closest(".rs-rua"); return g ? Number(g.dataset.r) : null; };
     mapa.addEventListener("click", ev=>{
       const n = rua(ev); if(n==null){ return; }
-      if(ev.shiftKey && this.ancora!=null){ const a = Math.min(this.ancora, n), b = Math.max(this.ancora, n); for(let i=a;i<=b;i++) this.sel.add(i); }
-      else{ if(this.sel.has(n)) this.sel.delete(n); else this.sel.add(n); this.ancora = n; }
+      const oc = this.getOcultas();
+      if(ev.shiftKey && this.ancora!=null){ const a = Math.min(this.ancora, n), b = Math.max(this.ancora, n); this.sel = new Set(); for(let i=a;i<=b;i++) if(!oc.has(i)) this.sel.add(i); }
+      else if(ev.ctrlKey || ev.metaKey){ if(this.sel.has(n)) this.sel.delete(n); else this.sel.add(n); this.ancora = n; }   // Ctrl: soma/tira
+      else{ const so = this.sel.size===1 && this.sel.has(n); this.sel = so ? new Set() : new Set([n]); this.ancora = so ? null : n; }   // sem Ctrl: só esta rua
       this.renderMapa();
     });
     mapa.addEventListener("contextmenu", ev=>{
@@ -326,6 +452,7 @@ const RuasUI = {
       const j = await Api.call(Object.assign({ acao:"ruas_atribuir" }, d));
       if(!j || !j.ok) throw new Error((j && j.erro) || "Não foi possível gravar.");
       this.estado = j.ruas || {}; UI.closeModal();
+      this.sel = new Set(); this.ancora = null;   // terminou a atribuição: desseleciona as ruas
       const h = await Api.call({ acao:"ruas_historico" }); if(h && h.ok) this.hist = h.itens || [];
       this.quando = new Date(); this.renderTudo();
       if(!j.mudou) toast("Nada mudou: a rua já estava assim.", "info");
