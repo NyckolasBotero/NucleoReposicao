@@ -73,11 +73,14 @@ const PainelTV = {
         e.missoes = info.totalOs || 0;
       }); }catch(e){}
     }
-    let qMap = new Map(), media = null;
-    try{ qMap = AuditOnline.qualidadePorRepositorNoIntervalo(di, df); media = ComissaoResumo.qualidadeComFallback(di, df).ruas.q; }catch(e){}
+    // qualidade = GERAL (média simples de ruas e retornos), a mesma do site (Auditoria, Mapa de ruas) e dos quadros de pivô
+    let qMap = new Map(), rMap = new Map(), media = null;
+    try{ qMap = AuditOnline.qualidadePorRepositorNoIntervalo(di, df); media = ComissaoResumo.qualidadeComFallback(di, df).geral.q; }catch(e){}
+    try{ if(window.RetornoQ) rMap = RetornoQ.porRepositor(di, df); }catch(e){}
     mp.forEach(e=>{
       e.pontos = e.producao + e.missoes;
-      const qi = qMap.get(e.codKey); e.qualidade = qi && qi.qualidadeMedia !== null ? qi.qualidadeMedia : null; e.qualidadeEstimada = false;
+      const qi = qMap.get(e.codKey), ri = rMap.get(e.codKey), qu = qi && qi.qualidadeMedia != null ? qi.qualidadeMedia : null, qr = ri && ri.qualidade != null ? ri.qualidade : null;
+      e.qualidade = qu !== null && qr !== null ? (qu + qr) / 2 : (qu !== null ? qu : qr); e.qualidadeEstimada = false;
       if(e.qualidade === null && media !== null && media !== undefined){ e.qualidade = media; e.qualidadeEstimada = true; }
     });
     return mp;
