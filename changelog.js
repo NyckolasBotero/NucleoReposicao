@@ -4,9 +4,13 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.6";
+const APP_VERSAO = "2.40.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.40.0", data:"2026-12-09", titulo:"Painel TV: botão Pausar", itens:[
+    "Novo botão Pausar ao lado de Encerrar painel (também pela tecla P ou espaço). Pausado, o painel mostra só a logo Santa Therezinha pulsando, com os círculos animados e nenhum texto de carregamento.",
+    "Para retomar: clique em qualquer lugar, use o botão Retomar (aparece ao mexer o mouse) ou a tecla P/espaço. O ranking volta com o efeito de montagem."
+  ]},
   { v:"2.39.6", data:"2026-12-09", titulo:"Painel TV: Desempenho Geral com colunas alinhadas", itens:[
     "Colunas numéricas com a mesma largura e o mesmo espaçamento, separadas por uma linha discreta; só a coluna Ritmo é um pouco mais larga, por causa das variações.",
     "Todos os textos alinhados à direita, exceto os nomes; subtítulos logo abaixo do título de cada coluna.",
