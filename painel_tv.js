@@ -20,9 +20,24 @@ const PainelTV = {
     pulso1:true,
     aura:{ 1:{ estilo:"brilho", cor:"#ffd24d" }, 2:{ estilo:"brilho", cor:"#cfd6df" }, 3:{ estilo:"brilho", cor:"#e0955a" } },
     auraSeq:{ ativa:true, cor:"#4dd8ff" },
-    slides:{ fotos:true, pivos:true, abast:true, seg:14, titulo:"EQUIPE REPOSIÇÃO 2026!" }   // telas extras ao fim de cada volta da tabela
+    slides:{ fotos:true, pivos:true, abast:true, seg:14, titulo:"EQUIPE REPOSIÇÃO 2026!", fonte:"cinzel", textos:{} }   // telas extras ao fim de cada volta da tabela
   },
   FOTOS_EQUIPE:[{ src:"fotos/equipe-1.jpg" }, { src:"fotos/equipe-2.jpg" }, { src:"fotos/equipe-3.jpg" }],   // fotos que já vêm no sistema (usadas enquanto não houver fotos enviadas em Parâmetros Painel TV)
+  /** fontes do texto da foto: gf = nome no Google Fonts; w = peso; ls = espaçamento entre letras; sz = tamanho (em) */
+  FONTES:{
+    cinzel:{ nome:"Cinzel (clássica)", gf:"Cinzel:wght@600;800", css:"'Cinzel','Trajan Pro','Palatino Linotype',Georgia,serif", w:800, ls:.09, sz:3 },
+    playfair:{ nome:"Playfair Display (elegante)", gf:"Playfair+Display:wght@700;800", css:"'Playfair Display',Georgia,serif", w:800, ls:.03, sz:3 },
+    cormorant:{ nome:"Cormorant Garamond (refinada)", gf:"Cormorant+Garamond:wght@600;700", css:"'Cormorant Garamond',Georgia,serif", w:700, ls:.05, sz:3.4 },
+    greatvibes:{ nome:"Great Vibes (cursiva fina)", gf:"Great+Vibes", css:"'Great Vibes','Brush Script MT',cursive", w:400, ls:.02, sz:4.4 },
+    dancing:{ nome:"Dancing Script (cursiva)", gf:"Dancing+Script:wght@700", css:"'Dancing Script','Brush Script MT',cursive", w:700, ls:.02, sz:3.9 },
+    montserrat:{ nome:"Montserrat (moderna)", gf:"Montserrat:wght@700;800", css:"'Montserrat','Segoe UI',Arial,sans-serif", w:800, ls:.08, sz:2.7 },
+    poppins:{ nome:"Poppins (arredondada)", gf:"Poppins:wght@600;700", css:"'Poppins','Segoe UI',Arial,sans-serif", w:700, ls:.04, sz:2.8 },
+    oswald:{ nome:"Oswald (condensada)", gf:"Oswald:wght@500;700", css:"'Oswald','Arial Narrow',Arial,sans-serif", w:700, ls:.1, sz:3.3 },
+    bebas:{ nome:"Bebas Neue (impacto)", gf:"Bebas+Neue", css:"'Bebas Neue',Impact,sans-serif", w:400, ls:.12, sz:3.8 },
+    abril:{ nome:"Abril Fatface (destaque)", gf:"Abril+Fatface", css:"'Abril Fatface',Georgia,serif", w:400, ls:.03, sz:3.2 },
+    lobster:{ nome:"Lobster (divertida)", gf:"Lobster", css:"'Lobster','Brush Script MT',cursive", w:400, ls:.03, sz:3.5 }
+  },
+  fonteDe(k){ return this.FONTES[k] || this.FONTES.cinzel; },
   FLUXO:`<div class="tv-flow" aria-hidden="true"><i></i><i></i><i></i><b></b></div>`,   // desfoque em movimento atrás das tabelas
   fotosEquipe:[], _equipeVer:"", _fi:0, _cid:0,
   PRESETS: {
@@ -385,19 +400,20 @@ const PainelTV = {
     });
     return out;
   },
-  fontes(){
-    if(document.getElementById("tv-fontes")) return;
-    const l = document.createElement("link"); l.id = "tv-fontes"; l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap"; document.head.appendChild(l);   // sem internet cai em uma fonte serifada do sistema
+  fontes(k){
+    const f = this.FONTES[k] || this.FONTES.cinzel, id = "tv-fonte-" + (this.FONTES[k] ? k : "cinzel");
+    if(document.getElementById(id)) return;
+    const l = document.createElement("link"); l.id = id; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=" + f.gf + "&display=swap"; document.head.appendChild(l);   // sem internet cai em uma fonte do sistema
   },
   async equipeCarregar(){
     try{ const r = await Api.call({ acao:"tv_equipe_ler", ver:this._equipeVer }); if(r && r.ok && !r.same){ this._equipeVer = r.ver || ""; this.fotosEquipe = r.itens || []; } }catch(e){}
   },
   htmlFoto(s){
-    const c = this.cfgAtual().slides || {}, t = String(s.titulo || c.titulo || "EQUIPE REPOSIÇÃO 2026!"), src = this.h(s.src);
+    const c = this.cfgAtual().slides || {}, t = String(s.titulo || c.titulo || "EQUIPE REPOSIÇÃO 2026!"), src = this.h(s.src), f = this.fonteDe(c.fonte);
     return `<div class="sl-foto"><div class="sf-bg" style="background-image:url('${src}')"></div>
       <div class="sf-stage"><div class="sf-frame"><span class="sf-spin"></span><span class="sf-spin b"></span><div class="sf-in"><img src="${src}" alt=""><i class="sf-shine"></i></div></div></div>
-      <div class="sf-bar"><div class="sf-id"><img src="logo-branco.png" alt=""></div><div class="sf-tx"><h2>${this.h(t)}</h2></div></div></div>`;
+      <div class="sf-bar"><div class="sf-id"><img src="logo-branco.png" alt=""></div><div class="sf-tx"><h2 style="font-family:${this.h(f.css)};font-weight:${f.w};letter-spacing:${f.ls}em;font-size:${f.sz}em">${this.h(t)}</h2></div></div></div>`;
   },
   htmlPivo(d, p){
     const R = window.RuasUI, h = s=>this.h(s), cor = R.COR_BLOCO[p.i % R.COR_BLOCO.length];
@@ -441,7 +457,7 @@ const PainelTV = {
   },
   slidesLista(d){
     const c = this.cfgAtual().slides || {}, a = [];
-    const pool = this.fotosEquipe.length ? this.fotosEquipe.map(x=>({ src:x.dados, titulo:x.titulo })) : this.FOTOS_EQUIPE;
+    const pool = this.fotosEquipe.length ? this.fotosEquipe.map(x=>({ src:x.dados, titulo:x.titulo })) : this.FOTOS_EQUIPE.map(x=>({ src:x.src, titulo:(c.textos || {})[x.src] || "" }));
     if(c.fotos !== false && pool.length) a.push(Object.assign({ tipo:"foto" }, pool[this._fi++ % pool.length]));
     if(c.pivos !== false) this.pivosDados(d).forEach(p=> a.push({ tipo:"pivo", p }));
     if(c.abast !== false){ const hh = this.htmlAbast(); if(hh) a.push({ tipo:"abast", html:hh }); }
@@ -457,7 +473,7 @@ const PainelTV = {
     if(id !== this._cid || !this.root) return false;
     let lista = []; try{ lista = this.slidesLista(d); }catch(e){ console.error(e); }
     if(!lista.length) return true;
-    this.fontes();
+    this.fontes((this.cfgAtual().slides || {}).fonte);
     const host = document.createElement("div"); host.className = "tv-slh"; this.root.appendChild(host);
     const seg = Math.min(60, Math.max(5, Number(c.seg) || 14)), fx = ["fx-a","fx-b","fx-c","fx-d"];
     let ant = null, k = 0;
@@ -710,7 +726,9 @@ const PainelTV = {
         <div id="tvp-eq" class="tve"><p class="small-muted">Carregando fotos...</p></div>
         <div class="tve-ac"><label class="btn btn-outline btn-sm tve-up">${Icons.svg("plus",16)} Adicionar fotos<input type="file" id="tvp-eq-file" accept="image/*" multiple hidden></label><button type="button" class="btn btn-primary btn-sm" id="tvp-eq-salvar">Salvar fotos e textos</button><span id="tvp-eq-msg" class="small-muted"></span></div>
         <div class="adm-form"><label>Texto padrão sobre a foto<input type="text" id="tvp-sl-titulo" maxlength="60" value="${h((c.slides||{}).titulo || "EQUIPE REPOSIÇÃO 2026!")}"></label>
+          <label>Fonte do texto<select id="tvp-sl-fonte">${Object.keys(this.FONTES).map(k=>`<option value="${k}"${((c.slides||{}).fonte || "cinzel") === k ? " selected" : ""}>${h(this.FONTES[k].nome)}</option>`).join("")}</select></label>
           <label>Segundos em cada tela extra<input type="number" id="tvp-sl-seg" min="5" max="60" value="${Number((c.slides||{}).seg)||14}"></label></div>
+        <div class="tve-prev" id="tvp-sl-prev"></div>
         <h4 class="tvp-h">Aura ao redor da foto</h4>
         <div class="tvp-auras">${aura(1,"1º lugar")}${aura(2,"2º lugar")}${aura(3,"3º lugar")}
           <div class="tvp-aura"><strong>Em sequência</strong><label class="tvp-mini"><input type="checkbox" id="tvp-as"${c.auraSeq.ativa ? " checked" : ""}> energia</label><input type="color" id="tvp-asc" value="${h(c.auraSeq.cor)}" title="Cor da aura de sequência"></div></div>
@@ -722,6 +740,16 @@ const PainelTV = {
     const custom = ()=>{ $("cores").style.display = $("preset").value === "custom" ? "" : "none"; };
     $("preset").addEventListener("change", custom); custom();
     $("vel").addEventListener("input", ()=>{ $("vv").textContent = $("vel").value; });
+    const textos = ()=>{   // texto próprio de cada foto que já vem no sistema (em branco = texto padrão)
+      const o = Object.assign({}, (this.cfgAtual().slides || {}).textos || {});
+      pane.querySelectorAll("#tvp-eq [data-tf]").forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.src] = v; else delete o[i.dataset.src]; });
+      return o;
+    };
+    const prever = ()=>{
+      const f = this.fonteDe($("sl-fonte").value); this.fontes($("sl-fonte").value);
+      $("sl-prev").innerHTML = `<span style="font-family:${f.css};font-weight:${f.w};letter-spacing:${f.ls}em;font-size:${Math.min(2.4, f.sz * .62)}em">${h($("sl-titulo").value.trim() || "EQUIPE REPOSIÇÃO 2026!")}</span>`;
+    };
+    $("sl-fonte").addEventListener("change", prever); $("sl-titulo").addEventListener("input", prever); prever();
     const coletar = ()=>({
       cargos:Array.from(pane.querySelectorAll("#tvp-cargos [data-cargo]:checked")).map(e=>e.dataset.cargo),
       destaque:$("destaque").value, criterio:$("criterio").value, sequenciaMin:Math.min(12, Math.max(2, Number($("seqmin").value)||2)),
@@ -729,7 +757,7 @@ const PainelTV = {
       ritmoSemana:$("rs").checked, ritmoMes:$("rm").checked,
       colunas:{ media3:$("c-media3").checked, mesAnt:$("c-mesAnt").checked, mesAtu:$("c-mesAtu").checked, proj:$("c-proj").checked, ritmo:$("c-ritmo").checked },
       fundo:$("fundo").value, velocidade:Number($("vel").value)||3, pulso1:$("pulso").checked,
-      slides:{ fotos:$("sl-fotos").checked, pivos:$("sl-pivos").checked, abast:$("sl-abast").checked, titulo:($("sl-titulo").value||"").trim() || "EQUIPE REPOSIÇÃO 2026!", seg:Math.min(60, Math.max(5, Number($("sl-seg").value)||14)) },
+      slides:{ fotos:$("sl-fotos").checked, pivos:$("sl-pivos").checked, abast:$("sl-abast").checked, titulo:($("sl-titulo").value||"").trim() || "EQUIPE REPOSIÇÃO 2026!", fonte:$("sl-fonte").value, textos:textos(), seg:Math.min(60, Math.max(5, Number($("sl-seg").value)||14)) },
       cores:{ preset:$("preset").value, c0:$("c0").value, c1:$("c1").value, c2:$("c2").value },
       aura:{ 1:{ estilo:$("au1").value, cor:$("ac1").value }, 2:{ estilo:$("au2").value, cor:$("ac2").value }, 3:{ estilo:$("au3").value, cor:$("ac3").value } },
       auraSeq:{ ativa:$("as").checked, cor:$("asc").value }
@@ -765,8 +793,9 @@ const PainelTV = {
     const desenhar = ()=>{
       box.innerHTML = itens.map((it,i)=>`<div class="tve-it" data-i="${i}"><img src="${it.dados}" alt=""><div class="tve-f"><input type="text" maxlength="80" data-t placeholder="${h(padrao())}" value="${h(it.titulo)}"><small>Foto ${i+1} · em branco = texto padrão</small></div>
         <div class="tve-b"><button type="button" class="btn btn-outline btn-sm" data-up${i ? "" : " disabled"} title="Subir">↑</button><button type="button" class="btn btn-outline btn-sm" data-dn${i < itens.length-1 ? "" : " disabled"} title="Descer">↓</button><button type="button" class="btn btn-outline btn-sm" data-rm>Remover</button></div></div>`).join("")
-        || `<p class="small-muted">Nenhuma foto enviada ainda.</p>`;
-      box.querySelectorAll(".tve-it").forEach(row=>{
+        || (this.FOTOS_EQUIPE.map((f,i)=>`<div class="tve-it"><img src="${h(f.src)}" alt=""><div class="tve-f"><input type="text" maxlength="80" data-tf data-src="${h(f.src)}" placeholder="${h(padrao())}" value="${h(((this.cfgAtual().slides || {}).textos || {})[f.src] || "")}"><small>Foto ${i+1} do sistema · em branco = texto padrão</small></div></div>`).join("")
+          + `<p class="small-muted">Estas são as fotos que já vêm no sistema. Ao enviar fotos suas, elas passam a valer no lugar destas.</p>`);
+      box.querySelectorAll(".tve-it[data-i]").forEach(row=>{
         const i = Number(row.dataset.i);
         row.querySelector("[data-t]").addEventListener("input", e=>{ itens[i].titulo = e.target.value; });
         row.querySelector("[data-up]").addEventListener("click", ()=>{ if(i > 0){ [itens[i-1], itens[i]] = [itens[i], itens[i-1]]; desenhar(); } });
@@ -791,9 +820,10 @@ const PainelTV = {
         catch(er){ msg(er.message); }
       }
     });
-    $("sl-titulo").addEventListener("input", ()=> box.querySelectorAll("[data-t]").forEach(x=>{ x.placeholder = padrao(); }));
+    $("sl-titulo").addEventListener("input", ()=> box.querySelectorAll("[data-t],[data-tf]").forEach(x=>{ x.placeholder = padrao(); }));
     $("eq-salvar").addEventListener("click", async ()=>{
       const b = $("eq-salvar"); b.disabled = true;
+      if(!itens.length){ $("salvar").click(); msg("Textos salvos."); b.disabled = false; return; }   // fotos do sistema: o texto de cada uma vai junto com os parâmetros
       try{
         for(let i=0;i<itens.length;i++){ const it = itens[i]; if(!it.novo) continue; msg(`Enviando foto ${i+1} de ${itens.length}...`); const r = await Api.call({ acao:"tv_equipe_foto", id:it.id, dados:it.dados }); if(!r || !r.ok) throw new Error((r && r.erro) || "Não foi possível enviar a foto."); it.novo = false; }
         const r = await Api.call({ acao:"tv_equipe_meta", itens:itens.map(x=>({ id:x.id, titulo:x.titulo.trim() })) });
