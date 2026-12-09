@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.37.2";
+const APP_VERSAO = "2.37.3";
 
 const NOTAS_VERSAO = [
+  { v:"2.37.3", data:"2026-12-08", titulo:"Auditoria: evolução mês a mês segue os filtros", itens:[
+    "O gráfico Evolução mês a mês (Retornos, Ruas e Geral dos 2) agora respeita os filtros da tela: repositor, rua, auditor e Somente quadro atual. Antes mostrava sempre o CD inteiro. O filtro de datas continua não limitando os meses exibidos."
+  ]},
   { v:"2.37.2", data:"2026-12-08", titulo:"Atribuição de Ruas: área de cada pivô no mapa", itens:[
     "Cada bloco de pivô agora tem um fundo colorido translúcido, atrás das ruas, mostrando a área sob o comando dele, com faixa de título (bloco, pivô e % de qualidade).",
     "Mapa reorganizado com espaços entre os grupos para que nenhuma caixa fique sobre outra: as ruas 32 a 49 ganharam uma coluna própria para o título do bloco e o eixo central ficou mais abaixo."
