@@ -470,22 +470,24 @@ const PainelTV = {
     if(document.getElementById("tv-load")) return;
     const el = document.createElement("div"); el.id = "tv-load"; this._tl0 = Date.now();
     el.innerHTML = `<div class="tl-fx"></div><div class="tl-c">
-      <div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="92"/><circle class="tl-r1" cx="100" cy="100" r="92"/><circle class="tl-r2" cx="100" cy="100" r="78"/></svg><img src="logo-branco.png" alt=""></div>
-      <h1>Carregando painel<span class="tl-d"><i></i><i></i><i></i></span></h1>
-      <p id="tl-st">Buscando os dados mais recentes</p>
-      <div class="tl-bar"><i></i></div></div><small class="tl-rod">Gestão STA · Santa Therezinha</small>`;
+      <div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="95"/><circle class="tl-r1" cx="100" cy="100" r="95"/><circle class="tl-r2" cx="100" cy="100" r="84"/><circle class="tl-r3" cx="100" cy="100" r="73"/></svg><i class="tl-p"></i><img src="logo-branco.png" alt=""></div>
+      <p id="tl-st">Buscando os dados mais recentes<span class="tl-d"><i></i><i></i><i></i></span></p></div>`;
     document.body.appendChild(el);
-    const msgs = ["Buscando os dados mais recentes", "Calculando o ranking de repositores", "Conferindo qualidade e produção", "Preparando fotos da equipe", "Montando o painel"]; let i = 0;
-    this._tlI = setInterval(()=>{ const t = document.getElementById("tl-st"); if(t){ i = (i + 1) % msgs.length; t.textContent = msgs[i]; } }, 1700);
     // se pedir login (sessão vencida), sai da frente para a pessoa conseguir entrar; trava de segurança em 90 s
     this._tlW = setInterval(()=>{
       const ls = document.getElementById("login-screen"), idade = Date.now() - this._tl0;
       if(idade > 90000 || (idade > 5000 && ls && !ls.classList.contains("hidden") && !ls.classList.contains("carregando") && !ls.classList.contains("saindo"))) this.fimCarga(true);
     }, 800);
   },
+  /** o que está sendo feito agora (aparece sob a logo na tela de carregamento) */
+  status(t){
+    const e = document.getElementById("tl-st"); if(!e || e.dataset.t === t) return;
+    e.dataset.t = t; e.classList.remove("troca"); void e.offsetWidth;
+    e.innerHTML = `${this.h(t)}<span class="tl-d"><i></i><i></i><i></i></span>`; e.classList.add("troca");
+  },
   fimCarga(ja){
     const el = document.getElementById("tv-load"); if(!el) return;
-    clearInterval(this._tlW); clearInterval(this._tlI);
+    clearInterval(this._tlW);
     const falta = ja ? 0 : Math.max(0, 2800 - (Date.now() - (this._tl0 || 0)));   // fica pelo menos um tempinho, para a animação não "piscar"
     setTimeout(()=>{ el.classList.add("sai"); setTimeout(()=> el.remove(), 900); }, falta);
   },
@@ -553,9 +555,12 @@ const PainelTV = {
   async abrirAqui(){
     if(this.aberto) return;
     this.aberto = true; this._upd = null; this._montar = true;
+    this.status("Carregando auditorias");
     try{ if(window.AuditOnline && AuditOnline.rows === null) await AuditOnline.load(); }catch(e){}
+    this.status("Carregando parâmetros e fotos");
     await Promise.all([this.cfgCarregar(), this.fotosCarregar(), this.equipeCarregar()]);
     if(!this.aberto) return;
+    this.status("Montando o painel");
     document.title = "Painel TV — Gestão STA";
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); r.setAttribute("aria-label","Painel de pontuação");
     document.body.appendChild(r); this.root = r; this.desenhar(); this.fimCarga();
