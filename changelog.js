@@ -4,9 +4,17 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.33.0";
+const APP_VERSAO = "2.34.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.34.0", data:"2026-12-08", titulo:"Nova navegação por segmentos e abas + certificado padrão", itens:[
+    "O segmento Lançamentos deixou de existir: cada lançamento ficou dentro da sua área, em abas. Gestão (agora Gestão de Pessoas): Quadro Geral [Quadro | Lançar Quadro], Férias [Férias | Lançar Férias], Certificados [Lançar Certificado], Chamada [Chamada | Lançar Chamada] e SAF (Suspensões, Advertências e Feedbacks) [Visão geral | Feedbacks | Advertência | Suspensões, cada uma com seu lançamento]. Lançar Missões ficou em Cronograma.",
+    "Indicadores: Avaria reúne Avaria XML, Relações Rep e Lançar Avaria 9712 em abas; Capacidade CD ganhou a aba Lançar Capacidade; Controle de Coletores e Devolução de Mercadorias passaram para Indicadores.",
+    "Avaria XML: o último ZIP de XMLs carregado fica salvo neste navegador e abre sozinho nas próximas visitas, com nome e data do arquivo. Carregar outro ZIP substitui o salvo; Limpar dados apaga também o salvo.",
+    "Ecommerce removido por completo (tela, módulo e funções do Apps Script). As abas ECOM_* da planilha ficam como estão e podem ser apagadas à mão.",
+    "Certificados agora seguem um padrão único (igual ao modelo de liderança): moldura dupla, logo, título em serifa, selo com estrela e ano, local com o semestre e três assinaturas (Fábio Nyckolas Figueiredo Botero, Amaury Kairo e Alexandre Alencar, editáveis). Novos textos de Liderança: Dedicação e Excelência, Liderança e Resultados, Comprometimento e Evolução, Disciplina e Responsabilidade, Proatividade e Determinação.",
+    "As permissões continuam as mesmas (quem tinha \"Lançar Quadro\" etc. mantém o acesso). Atenção: reimplantar o Apps Script (apps_script_nucleo.gs) para retirar as funções de Ecommerce."
+  ]},
   { v:"2.33.0", data:"2026-11-30", titulo:"Devolução: conferência pelo código de barras do endereço", itens:[
     "Na rota de devolução, o funcionário bipa o código de barras do endereço na prateleira. Se bater com o CODENDERECO da 8022 do produto atual, o item é confirmado e a tela avança; se não bater, avisa com bip, vibração e mostra o endereço esperado (e, se o endereço bipado for de outro item da lista, oferece ir para ele).",
     "Se a etiqueta não puder ser bipada, o botão ⌨ permite digitar o código do endereço (também validado) e o histórico registra esse item como endereço DIGITADO, para você acompanhar quantos são feitos assim.",

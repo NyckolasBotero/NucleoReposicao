@@ -233,6 +233,15 @@ select,input{font-family:inherit;}
 .subnav-btn:hover{color:var(--blue-med);}
 .subnav-btn.active{color:var(--blue-med);border-bottom-color:var(--blue-med);background:var(--white);}
 
+
+/* ===== abas internas da seção (ex.: Avaria > Avaria XML | Relações Rep | Lançar Avaria) ===== */
+.tab-nav{display:none;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:5px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:999px;width:fit-content;max-width:100%;}
+.tab-nav.show{display:flex;}
+.tab-btn{background:none;border:none;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gray-500);white-space:nowrap;cursor:pointer;transition:all .15s ease;}
+.tab-btn:hover{color:var(--blue-med);}
+.tab-btn.active{background:var(--blue-med);color:#fff;box-shadow:0 1px 4px rgba(33,80,168,.25);}
+@media (max-width:899px){ .tab-nav{border-radius:14px;overflow-x:auto;flex-wrap:nowrap;width:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;} .tab-nav::-webkit-scrollbar{display:none;} .tab-btn{padding:10px 16px;min-height:42px;} }
+
 /* ===== LAYOUT ===== */
 #app-body{max-width:1500px;margin:0 auto;padding:20px 24px 60px;}
 .view{display:none;}
@@ -460,7 +469,7 @@ tr.row-selected td { background:var(--blue-light) !important; font-weight:700; }
 
 @media print{
   /* Esconde tudo que não é Relações Rep */
-  #app-header, #main-nav, #sub-nav, .toolbar, .panel-actions,
+  #app-header, #main-nav, #sub-nav, #tab-nav, .toolbar, .panel-actions,
   .btn, #rel-toggle-det, #rel-det-wrap,
   .view:not(#view-indicadores),
   #pane-producao, #pane-projecao, #pane-individual,
@@ -503,6 +512,7 @@ body.locked #app-header,
 body.locked #sidebar,
 body.locked #main-nav,
 body.locked #sub-nav,
+body.locked #tab-nav,
 body.locked #app-body{ display:none !important; }
 
 /* ======== CAPACIDADE CD ======== */
@@ -975,7 +985,7 @@ button, .btn, .nav-btn, .subnav-btn{ touch-action:manipulation; }
     <div id="empty-error"></div>
     <div style="margin-top:24px;padding-top:20px;border-top:1px solid #dde3ea;">
       <p class="small-muted" style="margin-bottom:10px;">Ou acesse diretamente sem carregar o arquivo:</p>
-      <button class="btn btn-outline" id="btn-ir-avaria" style="font-size:13px;"><span data-ic="alert"></span> Ir para Avaria XML</button>
+      <button class="btn btn-outline" id="btn-ir-avaria" style="font-size:13px;"><span data-ic="alert"></span> Ir para Avaria</button>
       <button class="btn btn-outline" id="btn-ir-cd3d" style="font-size:13px;margin-left:8px;"><span data-ic="cube"></span> Ir para NVL 3D</button>
       <button class="btn btn-outline" id="btn-ir-admin" style="font-size:13px;margin-left:8px;"><span data-ic="sliders"></span> Ir para Administração</button>
     </div>
@@ -983,49 +993,46 @@ button, .btn, .nav-btn, .subnav-btn{ touch-action:manipulation; }
 
   <div id="main-content" style="display:none;">
 
+    <nav id="tab-nav" class="tab-nav" aria-label="Abas da seção"></nav>
+
     <!-- INDICADORES -->
     <section class="view active" id="view-indicadores">
       <div class="pane active" id="pane-producao"></div>
       <div class="pane" id="pane-projecao"></div>
       <div class="pane" id="pane-individual"></div>
       <div class="pane" id="pane-avaria"></div>
-      <div class="pane" id="pane-operadores"></div>
       <div class="pane" id="pane-relacoes"></div>
+      <div class="pane" id="pane-lavaria"></div>
+      <div class="pane" id="pane-operadores"></div>
       <div class="pane" id="pane-capacidade"></div>
+      <div class="pane" id="pane-lcapacidade"></div>
       <div class="pane" id="pane-abastecimento"></div>
       <div class="pane" id="pane-cd3d"></div>
-      <div class="pane" id="pane-ecommerce"></div>
+      <div class="pane" id="pane-lcoletores"></div>
+      <div class="pane" id="pane-ldevolucao"></div>
     </section>
 
-    <!-- GESTAO -->
+    <!-- GESTÃO DE PESSOAS -->
     <section class="view" id="view-gestao">
-      <div class="pane active" id="pane-feedbacks"></div>
       <div class="pane" id="pane-quadro"></div>
+      <div class="pane" id="pane-lquadro"></div>
+      <div class="pane" id="pane-ferias"></div>
+      <div class="pane" id="pane-lferias"></div>
+      <div class="pane" id="pane-lcertificado"></div>
       <div class="pane" id="pane-chamada"></div>
+      <div class="pane" id="pane-lchamada"></div>
+      <div class="pane" id="pane-feedbacks"></div>
+      <div class="pane" id="pane-lfeedback"></div>
+      <div class="pane" id="pane-ladvertencia"></div>
+      <div class="pane" id="pane-lsuspensao"></div>
       <div class="pane" id="pane-auditoria"></div>
       <div class="pane" id="pane-comissao"></div>
       <div class="pane" id="pane-cronograma"></div>
+      <div class="pane" id="pane-lmissoes"></div>
       <div class="pane" id="pane-turnover"></div>
-      <div class="pane" id="pane-ferias"></div>
       <div class="pane" id="pane-organograma"></div>
       <div class="pane" id="pane-ruas"></div>
       <div class="pane" id="pane-crefeitorio"></div>
-    </section>
-
-    <!-- LANÇAMENTOS -->
-    <section class="view" id="view-lancamentos">
-      <div class="pane active" id="pane-lfeedback"></div>
-      <div class="pane" id="pane-ladvertencia"></div>
-      <div class="pane" id="pane-lsuspensao"></div>
-      <div class="pane" id="pane-lcoletores"></div>
-      <div class="pane" id="pane-ldevolucao"></div>
-      <div class="pane" id="pane-lavaria"></div>
-      <div class="pane" id="pane-lchamada"></div>
-      <div class="pane" id="pane-lquadro"></div>
-      <div class="pane" id="pane-lcertificado"></div>
-      <div class="pane" id="pane-lmissoes"></div>
-      <div class="pane" id="pane-lcapacidade"></div>
-      <div class="pane" id="pane-lferias"></div>
     </section>
 
     <!-- ADMINISTRAÇÃO -->
@@ -1079,7 +1086,6 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 <script src="coletores.js"></script>
 <script src="devolucao.js"></script>
 <script src="refeitorio.js"></script>
-<script src="ecommerce.js"></script>
 <script>
 // Aguarda as bibliotecas CDN carregarem antes de inicializar a UI
 (window.__libsReady || Promise.resolve()).then(function(){

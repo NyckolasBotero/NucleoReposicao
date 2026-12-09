@@ -86,7 +86,7 @@ const Icons = {
   nav: {
     indicadores:"chart", gestao:"compass", lancamentos:"pen", admin:"sliders",
     producao:"factory", projecao:"trend", individual:"user", avaria:"alert", operadores:"truck", relacoes:"file",
-    capacidade:"gauge", abastecimento:"layers", cd3d:"cube", ecommerce:"cart",
+    capacidade:"gauge", abastecimento:"layers", cd3d:"cube",
     feedbacks:"message", quadro:"users", chamada:"clipboard", auditoria:"shield", comissao:"coins", cronograma:"calendar",
     turnover:"repeat", ferias:"sun", organograma:"network",
     lfeedback:"msgplus", ladvertencia:"alertc", lsuspensao:"ban", lcoletores:"handheld", crefeitorio:"utensils", ldevolucao:"boxreturn", lavaria:"cubex", lchamada:"listcheck", lquadro:"table", lmissoes:"target",
