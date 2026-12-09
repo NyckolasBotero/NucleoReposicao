@@ -468,6 +468,7 @@ const PainelTV = {
   /* ------------------------------ tela de carregamento (ao clicar em Play) ------------------------------ */
   carregando(){
     if(document.getElementById("tv-load")) return;
+    document.documentElement.classList.add("tv-modo");   // sem barra de rolagem da página por trás do painel
     const el = document.createElement("div"); el.id = "tv-load"; this._tl0 = Date.now();
     el.innerHTML = `<div class="tl-fx"></div><div class="tl-c">
       <div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="95"/><circle class="tl-r1" cx="100" cy="100" r="95"/><circle class="tl-r2" cx="100" cy="100" r="84"/><circle class="tl-r3" cx="100" cy="100" r="73"/></svg><i class="tl-p"></i><img src="logo-branco.png" alt=""></div>
@@ -545,7 +546,7 @@ const PainelTV = {
   async previa(cfgForm){
     if(this.aberto) return;
     if(!this.pronto()){ toast("Carregue os dados primeiro (Atualizar dados).", "error"); return; }
-    this._cfgReal = this.cfg; this.cfg = this.mesclar(this.DEF, cfgForm || {}); this.previaOn = true; this.aberto = true; this._upd = null; this._montar = true;
+    this._cfgReal = this.cfg; this.cfg = this.mesclar(this.DEF, cfgForm || {}); this.previaOn = true; this.aberto = true; this._upd = null; this._montar = true; document.documentElement.classList.add("tv-modo");
     await Promise.all([this.fotosCarregar(), this.equipeCarregar()]);
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); document.body.appendChild(r); this.root = r;
     this._k = e=>{ if(e.key === "Escape") this.fechar(); }; document.addEventListener("keydown", this._k);
@@ -554,7 +555,7 @@ const PainelTV = {
   /** abre o painel nesta janela (usado pela janela própria do painel) */
   async abrirAqui(){
     if(this.aberto) return;
-    this.aberto = true; this._upd = null; this._montar = true;
+    this.aberto = true; this._upd = null; this._montar = true; document.documentElement.classList.add("tv-modo");
     this.status("Carregando auditorias");
     try{ if(window.AuditOnline && AuditOnline.rows === null) await AuditOnline.load(); }catch(e){}
     this.status("Carregando parâmetros e fotos");
@@ -595,6 +596,7 @@ const PainelTV = {
     try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
     try{ if(this._wl) this._wl.release(); }catch(e){} this._wl = null;
     if(this.root){ this.root.remove(); this.root = null; }
+    if(!this.modoJanela) document.documentElement.classList.remove("tv-modo");
   },
   /* ------------------------------ Administração > Parâmetros Painel TV ------------------------------ */
   async renderPane(){

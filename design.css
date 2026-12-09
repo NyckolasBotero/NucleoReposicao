@@ -1345,3 +1345,8 @@ body.sb-collapsed #sb-versao{ display:none; }
 @keyframes tlPing{ 0%{ transform:scale(.8); opacity:.7; } 100%{ transform:scale(1.18); opacity:0; } }
 @keyframes tlTroca{ from{ opacity:0; transform:translateY(.5em); } to{ opacity:.92; transform:none; } }
 #tv-load .tl-ring{ overflow:visible; }
+
+/* Painel TV: sem barra de rolagem da página nem da tabela (a rolagem automática continua funcionando) */
+html.tv-modo, html.tv-modo body{ overflow:hidden !important; scrollbar-width:none; }
+html.tv-modo::-webkit-scrollbar, html.tv-modo body::-webkit-scrollbar{ display:none; }
+#tv-root, #tv-root .tv-sc{ scrollbar-width:none; } #tv-root::-webkit-scrollbar, #tv-root .tv-sc::-webkit-scrollbar{ display:none; }
