@@ -885,7 +885,7 @@ body.sb-collapsed #sb-versao{ display:none; }
 .tv-lista{ display:flex; flex-direction:column; min-height:0; padding-bottom:.6em; }
 .tv-lh{ display:flex; align-items:center; gap:.9em; margin-bottom:.4em; } .tv-logo2{ height:1.9em; width:auto; opacity:.95; } .tv-lh h2{ margin:0; } 
 .tv-th table, .tv-sc table{ width:100%; table-layout:fixed; border-collapse:collapse; }
-.tv-th th{ text-align:left; font-size:.82em; font-weight:800; text-transform:uppercase; letter-spacing:.5px; opacity:.8; padding:.3em .4em; border-bottom:1px solid rgba(255,255,255,.25); vertical-align:bottom; } .tv-th th small{ display:block; font-weight:600; opacity:.65; text-transform:none; letter-spacing:0; }
+.tv-th th{ text-align:left; font-size:.82em; font-weight:800; text-transform:uppercase; letter-spacing:.5px; opacity:.8; padding:.3em .4em; border-bottom:1px solid rgba(255,255,255,.25); vertical-align:top; } .tv-th .ht{ display:block; min-height:2.5em; line-height:1.25; } .tv-th th small{ display:block; font-weight:600; opacity:.65; text-transform:none; letter-spacing:0; }
 .tv-th th.r, .tv-sc td.r{ text-align:right; } .c{ text-align:center !important; }
 .tv-sc{ flex:1; min-height:0; overflow:hidden; }
 .tv-sc td{ padding:.3em .4em; font-size:1.12em; border-bottom:1px solid rgba(255,255,255,.08); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -1315,3 +1315,24 @@ body.sb-collapsed #sb-versao{ display:none; }
 .tve-b{ display:flex; gap:6px; flex:none; }
 .tve-ac{ display:flex; align-items:center; gap:.8em; flex-wrap:wrap; margin-bottom:.8em; }
 .pv-bq span{ display:block; }
+
+/* ===== Painel TV: efeito de montagem do ranking + ajustes ===== */
+@keyframes tvM{ from{ opacity:0; transform:translateY(2.6em) scale(.96); } to{ opacity:1; transform:none; } }
+@keyframes tvMR{ from{ opacity:0; transform:translateX(5em); } to{ opacity:1; transform:none; } }
+@keyframes tvMP{ from{ opacity:0; transform:scale(.55) translateY(1.8em); } 65%{ transform:scale(1.05); } to{ opacity:1; transform:none; } }
+.tv-wrap.montar .tv-top{ animation:tvM .8s .05s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-podio{ animation:tvM .9s .2s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-tri{ animation:tvM .9s .4s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-pc > *{ animation:tvMP .85s cubic-bezier(.3,1.2,.4,1) both; }
+.tv-wrap.montar .tv-pc.p2 > *{ animation-delay:.75s; } .tv-wrap.montar .tv-pc.p3 > *{ animation-delay:1s; } .tv-wrap.montar .tv-pc.p1 > *{ animation-delay:1.25s; }
+.tv-wrap.montar .tv-tr{ animation:tvMR .8s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-tr:nth-of-type(1){ animation-delay:.8s; } .tv-wrap.montar .tv-tr:nth-of-type(2){ animation-delay:.98s; } .tv-wrap.montar .tv-tr:nth-of-type(3){ animation-delay:1.16s; }
+.tv-wrap.montar .tv-obs{ animation:tvM .8s 1.3s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-lista{ animation:tvM .9s 1.45s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-sc tbody tr{ animation:tvMR .6s cubic-bezier(.2,.9,.25,1) both; }
+.tv-wrap.montar .tv-sc tbody tr:nth-child(1){ animation-delay:1.9s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(2){ animation-delay:1.98s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(3){ animation-delay:2.06s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(4){ animation-delay:2.14s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(5){ animation-delay:2.22s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(6){ animation-delay:2.3s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(7){ animation-delay:2.38s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(8){ animation-delay:2.46s; } .tv-wrap.montar .tv-sc tbody tr:nth-child(n+9){ animation-delay:2.54s; }
+/* pivô: foto grande */
+.pv-lead .tv-ph.g{ width:15em; height:15em; margin-bottom:1em; }
+.pv-lead .tv-pi.ini b{ font-size:5em; }
+.pv-ps.dois .tv-ph.g{ width:11em; height:11em; } .pv-ps.dois .tv-pi.ini b{ font-size:3.6em; }
+.pv-lead .pv-p b{ font-size:1.9em; }

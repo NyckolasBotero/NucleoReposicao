@@ -4,9 +4,15 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.0";
+const APP_VERSAO = "2.39.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.1", data:"2026-12-09", titulo:"Painel TV: montagem do ranking, cabeçalho alinhado e foto do pivô maior", itens:[
+    "O ranking agora entra com efeito de montagem: cabeçalho, pódio, melhores dos 3 meses, aviso e tabela aparecem em sequência. Acontece ao abrir o painel e quando ele volta das telas extras.",
+    "Cabeçalho da tabela padronizado: todos os títulos alinhados ao topo e os subtítulos na mesma linha, em todas as colunas.",
+    "Quadro do pivô com a foto dele bem maior.",
+    "Legenda do mapa de calor trocada de “pior / melhor” para “Baixa / Alta”."
+  ]},
   { v:"2.39.0", data:"2026-12-09", titulo:"Painel TV: transições, foto emoldurada e envio de fotos", itens:[
     "As telas extras agora se sucedem direto, uma entrando por cima da outra com efeitos diferentes (deslizar, zoom, círculo, subida), sem voltar para a tabela entre elas; a tabela só reaparece no fim.",
     "Foto da equipe emoldurada, com bordas arredondadas, luz circulando pela moldura, brilho que passa pela foto e fundo desfocado da própria foto. Funciona com foto em pé ou deitada.",
