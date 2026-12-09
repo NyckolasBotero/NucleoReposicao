@@ -4345,6 +4345,7 @@ const UI = {
     $("#btn-empty-upload").addEventListener("click", ()=> $("#file-input").click());
     $("#btn-empty-online").addEventListener("click", ()=> this.carregarOnline());
     $("#btn-refresh-online").addEventListener("click", ()=> this.carregarOnline());
+    $("#btn-tv-pausa").addEventListener("click", ()=>{ try{ PainelTV.pausarJanela(); }catch(e){} });
     $("#btn-tv").addEventListener("click", ()=>{ try{ PainelTV.tocar(); }catch(e){ toast("Não foi possível abrir o painel de TV.", "error"); } });
     $("#btn-ir-avaria").addEventListener("click", ()=> abrirAvariaSemArquivo());
     $("#btn-ir-cd3d").addEventListener("click", ()=> abrirCD3DSemArquivo());
