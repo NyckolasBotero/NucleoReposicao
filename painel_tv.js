@@ -240,7 +240,9 @@ const PainelTV = {
         <div class="tv-trn"><strong>${this.h(l.nome)}</strong><small>média de ${this.n(l.p3)} pontos/mês</small></div>
         ${q ? `<div class="tv-trq ${this.qcls(l.q3)}"><b>${this.q(l.q3)}</b><small>qualidade</small></div>` : `<div class="tv-trq"><b>${this.n(l.p3)}</b><small>pts/mês</small></div>`}</div>`).join("") || `<div class="tv-vazio">Sem dados no período.</div>`;
     const cols = this.colunas(d);
-    const thead = `<tr><th class="c">#</th><th>Colaborador</th>${cols.map(c=>`<th class="r">${c.h}</th>`).join("")}</tr>`;
+    // todo cabeçalho tem título (reserva 2 linhas) e subtítulo: assim tudo fica alinhado ao topo, na mesma altura
+    const hd = h=>{ const m = String(h).split("<small>"); return `<span class="ht">${m[0]}</span><small>${m[1] ? m[1].replace("</small>","") : "&nbsp;"}</small>`; };
+    const thead = `<tr><th class="c">${hd("#")}</th><th>${hd("Colaborador")}</th>${cols.map(c=>`<th class="r">${hd(c.h)}</th>`).join("")}</tr>`;
     const linhas = d.tabela.map((l,i)=>{ const m = d.medal.get(l.cod), n = this.meses(d, l);
       return `<tr><td class="c pos">${i+1}</td><td class="nm"><div class="nmw">${this.av(l)}<span>${this.h(l.nome)}</span>${m?`<i class="tv-mm">${this.medalha(m, 18)}</i>`:""}${this.selo(n, true)}</div></td>
         ${cols.map(c=>`<td class="r ${c.k ? c.k(l) : ""}">${c.c(l)}</td>`).join("")}</tr>`; }).join("");
@@ -293,6 +295,7 @@ const PainelTV = {
     if(!d){ this.root.innerHTML = `<div class="tv-wrap"><div class="tv-vazio">Sem dados para o painel. Atualize os dados e tente de novo.</div><button type="button" class="tv-x" id="tv-x">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>`; }
     else this.root.innerHTML = this.html(d);
     this.aplicarTema();
+    if(this._montar){ this._montar = false; this.montar(); }
     const x = this.root.querySelector("#tv-x"); if(x) x.onclick = ()=> this.sair();
     this.relogio(); this.rolar(true);
   },
@@ -303,6 +306,12 @@ const PainelTV = {
     const u = this.root.querySelector("#tv-upd"); if(u) u.textContent = `atualizado às ${this._upd || `${p(n.getHours())}:${p(n.getMinutes())}`}`;
   },
   /** rolagem automática suave da lista (para quando cabe tudo) */
+  /** efeito de montagem do ranking: as caixas, o pódio e as linhas entram em sequência */
+  montar(){
+    const w = this.root && this.root.querySelector(".tv-wrap"); if(!w) return;
+    w.classList.remove("montar"); void w.offsetWidth; w.classList.add("montar");
+    clearTimeout(this._tm); this._tm = setTimeout(()=>{ w.classList.remove("montar"); }, 5000);
+  },
   rolar(reinicia){
     if(this._rol){ clearInterval(this._rol); this._rol = null; }
     const sc = this.root && this.root.querySelector("#tv-sc"); if(!sc) return;
@@ -397,12 +406,12 @@ const PainelTV = {
     return `<div class="pv-wrap" style="--pc:${cor}">
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>${h(p.b.nome || "Bloco")} · ruas ${p.a} a ${p.z}</h1><p>Pivô, qualidade por rua e produção da equipe · ${mes} até hoje</p></div></header>
       <section class="pv-main">
-        <div class="tv-box pv-lead"><h2><span>${p.pivos.length > 1 ? "Pivôs do bloco" : "Pivô do bloco"}</span></h2><div class="pv-ps">${lead}</div>
+        <div class="tv-box pv-lead"><h2><span>${p.pivos.length > 1 ? "Pivôs do bloco" : "Pivô do bloco"}</span></h2><div class="pv-ps${p.pivos.length > 1 ? " dois" : ""}">${lead}</div>
           <div class="pv-bq" style="color:${this.corQ2(q)}"><b>${q == null ? "—" : fmtNum(q,1)+"%"}</b><span>qualidade do bloco</span></div>
           <div class="pv-ss">${stat(this.n(p.pts), "pontos no mês")}${stat(this.n(p.proj), "projeção do mês")}${stat(fmtNum(p.os,0), "O.S. 58 no mês")}</div></div>
         <div class="tv-box pv-map"><h2><span>Mapa de calor da qualidade</span><small>cada rua com o seu %</small></h2>
           <div class="pv-mapa">${R.svgRecorte(p, p.qr, null)}</div>
-          <div class="pv-leg"><span>pior</span><i></i><span>melhor</span><em>cinza = sem auditoria no período</em></div></div>
+          <div class="pv-leg"><span>Baixa</span><i></i><span>Alta</span><em>cinza = sem auditoria no período</em></div></div>
       </section>
       <section class="tv-box pv-eq"><h2><span>Equipe do pivô</span><small>${p.equipe.length} colaborador(es)</small></h2>
         <div class="pv-eg">${eq.map(cartao).join("") || `<div class="tv-vazio">Nenhum repositor atribuído às ruas deste bloco.</div>`}</div>${mais > 0 ? `<div class="pv-mais">+ ${mais} colaborador(es)</div>` : ""}</section>
@@ -452,7 +461,7 @@ const PainelTV = {
       ant = el;
       if(!await this.esperar(seg * 1000, id)) return false;
     }
-    if(ant){ ant.classList.add("sai"); if(!await this.esperar(1000, id)) return false; }
+    if(ant){ ant.classList.add("sai"); this.montar(); if(!await this.esperar(1000, id)) return false; }
     host.remove(); return id === this._cid;
   },
 
@@ -534,7 +543,7 @@ const PainelTV = {
   async previa(cfgForm){
     if(this.aberto) return;
     if(!this.pronto()){ toast("Carregue os dados primeiro (Atualizar dados).", "error"); return; }
-    this._cfgReal = this.cfg; this.cfg = this.mesclar(this.DEF, cfgForm || {}); this.previaOn = true; this.aberto = true; this._upd = null;
+    this._cfgReal = this.cfg; this.cfg = this.mesclar(this.DEF, cfgForm || {}); this.previaOn = true; this.aberto = true; this._upd = null; this._montar = true;
     await Promise.all([this.fotosCarregar(), this.equipeCarregar()]);
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); document.body.appendChild(r); this.root = r;
     this._k = e=>{ if(e.key === "Escape") this.fechar(); }; document.addEventListener("keydown", this._k);
@@ -543,7 +552,7 @@ const PainelTV = {
   /** abre o painel nesta janela (usado pela janela própria do painel) */
   async abrirAqui(){
     if(this.aberto) return;
-    this.aberto = true; this._upd = null;
+    this.aberto = true; this._upd = null; this._montar = true;
     try{ if(window.AuditOnline && AuditOnline.rows === null) await AuditOnline.load(); }catch(e){}
     await Promise.all([this.cfgCarregar(), this.fotosCarregar(), this.equipeCarregar()]);
     if(!this.aberto) return;
