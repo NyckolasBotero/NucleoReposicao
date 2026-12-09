@@ -1369,3 +1369,19 @@ html.tv-modo::-webkit-scrollbar, html.tv-modo body::-webkit-scrollbar{ display:n
 
 #btn-tv-pausa.tv-pz-on{ background:#2f6fce; color:#fff; border-color:#2f6fce; } #btn-tv-pausa.tv-pz-on svg{ color:#fff; }
 #btn-tv-pausa .btn-tx{ font-weight:700; }
+
+/* Painel TV: desfoque correndo por trás das telas (ranking, pivôs e abastecimento) */
+.tv-wrap, .pv-wrap{ isolation:isolate; }
+.tv-flow{ position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+.tv-flow i{ position:absolute; border-radius:50%; filter:blur(70px); opacity:.42; will-change:transform; }
+.tv-flow i:nth-child(1){ width:46vw; height:46vw; left:-8vw; top:-12vw; background:var(--tvb1); animation:tvFlA 19s ease-in-out infinite alternate; }
+.tv-flow i:nth-child(2){ width:40vw; height:40vw; right:-10vw; top:18vh; background:var(--tvb2); opacity:.32; animation:tvFlB 23s ease-in-out infinite alternate; }
+.tv-flow i:nth-child(3){ width:36vw; height:36vw; left:30vw; bottom:-16vw; background:var(--tv2); opacity:.28; animation:tvFlC 27s ease-in-out infinite alternate; }
+.tv-flow b{ position:absolute; top:-20%; bottom:-20%; width:26vw; left:0; background:linear-gradient(100deg, transparent, rgba(255,255,255,.14), transparent); filter:blur(34px); transform:translateX(-40vw) rotate(14deg); animation:tvFlS 13s linear infinite; }
+@keyframes tvFlA{ from{ transform:translate(0,0) scale(1); } to{ transform:translate(62vw,34vh) scale(1.25); } }
+@keyframes tvFlB{ from{ transform:translate(0,0) scale(1.1); } to{ transform:translate(-58vw,-22vh) scale(.9); } }
+@keyframes tvFlC{ from{ transform:translate(0,0); } to{ transform:translate(34vw,-44vh) scale(1.3); } }
+@keyframes tvFlS{ from{ transform:translateX(-40vw) rotate(14deg); } to{ transform:translateX(140vw) rotate(14deg); } }
+#tv-root.fx-estatico .tv-flow{ display:none; }
+/* ritmo em três colunas: números alinhados mesmo quando não há variação */
+.tv-sc td.var .tv-dl{ font-size:1em; margin:0; } .tv-dl.na{ color:rgba(255,255,255,.35); font-weight:600; }

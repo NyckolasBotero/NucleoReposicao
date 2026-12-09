@@ -23,6 +23,7 @@ const PainelTV = {
     slides:{ fotos:true, pivos:true, abast:true, seg:14, titulo:"EQUIPE REPOSIÇÃO 2026!" }   // telas extras ao fim de cada volta da tabela
   },
   FOTOS_EQUIPE:[{ src:"fotos/equipe-1.jpg" }, { src:"fotos/equipe-2.jpg" }, { src:"fotos/equipe-3.jpg" }],   // fotos que já vêm no sistema (usadas enquanto não houver fotos enviadas em Parâmetros Painel TV)
+  FLUXO:`<div class="tv-flow" aria-hidden="true"><i></i><i></i><i></i><b></b></div>`,   // desfoque em movimento atrás das tabelas
   fotosEquipe:[], _equipeVer:"", _fi:0, _cid:0,
   PRESETS: {
     azul:     { nome:"Azul e laranja", c0:"#0a1f3f", c1:"#2a63b8", c2:"#f28c28", b1:"#4d8fff", b2:"#7be0c3" },
@@ -213,15 +214,16 @@ const PainelTV = {
   /* ------------------------------ tela ------------------------------ */
   colunas(d){
     const c = this.cfgAtual(), col = c.colunas || {}, q = !!c.mostrarQualidade, out = [];
-    const ritmoTxt = (l)=>{
-      const dl = (v, rot)=> v === null || v === undefined ? "" : `<span class="tv-dl ${v>=0?"up":"dn"}">${v>=0?"▲":"▼"} ${fmtNum(Math.abs(v),0)}% <em>${rot}</em></span>`;
-      return `<div class="rit"><b>${fmtNum(l.ritmo,1)}</b>${c.ritmoSemana ? dl(l.dSem, "sem.") : ""}${c.ritmoMes ? dl(l.dMes, "mês") : ""}</div>`;
-    };
+    const dl = v=> v === null || v === undefined ? `<span class="tv-dl na">—</span>` : `<span class="tv-dl ${v>=0?"up":"dn"}">${v>=0?"▲":"▼"} ${fmtNum(Math.abs(v),0)}%</span>`;
     if(col.media3){ out.push({ h:`Média 3 meses<small>pontos/mês</small>`, c:l=>this.n(l.p3) }); if(q) out.push({ h:`Qual. 3 meses`, c:l=>this.q(l.q3), k:l=>this.qcls(l.q3) }); }
     if(col.mesAnt){ out.push({ h:`${this.h(d.mesAnt.split("/")[0])}<small>pontos</small>`, c:l=>this.n(l.pAnt) }); if(q) out.push({ h:`Qual. mês ant.`, c:l=>this.q(l.qAnt), k:l=>this.qcls(l.qAnt) }); }
     if(col.mesAtu){ out.push({ h:`${this.h(d.mesAtu)}<small>pontos até hoje</small>`, c:l=>this.n(l.pAtu), k:()=>"strong" }); if(q) out.push({ h:`Qual. mês atual`, c:l=>this.q(l.qAtu, l.estAtu), k:l=>this.qcls(l.qAtu) }); }
     if(col.proj) out.push({ h:`Projetado<small>fim do mês</small>`, c:l=>this.n(l.proj), k:()=>"strong proj" });
-    if(col.ritmo) out.push({ h:`Ritmo<small>pontos/dia útil${c.ritmoSemana || c.ritmoMes ? " · variação" : ""}</small>`, c:ritmoTxt, k:()=>"rit-c", u:(c.ritmoSemana && c.ritmoMes) ? 2 : (c.ritmoSemana || c.ritmoMes) ? 1.5 : 1 });
+    if(col.ritmo){
+      out.push({ h:`Ritmo<small>pontos/dia útil</small>`, c:l=>`<b>${fmtNum(l.ritmo,1)}</b>`, k:()=>"strong" });
+      if(c.ritmoSemana) out.push({ h:`% Semana<small>variação</small>`, c:l=>dl(l.dSem), k:()=>"var" });
+      if(c.ritmoMes) out.push({ h:`% Mês<small>variação</small>`, c:l=>dl(l.dMes), k:()=>"var" });
+    }
     return out;
   },
   html(d){
@@ -248,13 +250,13 @@ const PainelTV = {
         ${cols.map(c=>`<td class="r ${c.k ? c.k(l) : ""}">${c.c(l)}</td>`).join("")}</tr>`; }).join("");
     const nCols = cols.length + 2;
     // colunas numéricas com a mesma largura (o ritmo, que traz as variações, ocupa uma fatia maior); colaborador e # fixos
-    const W_NM = 18, W_POS = 3.2, un = cols.reduce((t,c)=> t + (c.u || 1), 0) || 1, uw = (100 - W_NM - W_POS) / un;
+    const W_NM = 16, W_POS = 3.2, un = cols.reduce((t,c)=> t + (c.u || 1), 0) || 1, uw = (100 - W_NM - W_POS) / un;
     const cg = `<colgroup><col style="width:${W_POS}%"><col style="width:${W_NM}%">${cols.map(c=>`<col style="width:${((c.u || 1) * uw).toFixed(3)}%">`).join("")}</colgroup>`;
     const obs = cfg.criterio === "combinado"
       ? `Para <b>1º, 2º e 3º lugar</b> avaliamos a <b>pontuação</b> e a <b>qualidade da rua</b> juntas: quanto maior a pontuação e maior o % de qualidade, melhor a posição.`
       : `Para <b>1º, 2º e 3º lugar</b> avaliamos a <b>pontuação</b>: quanto maior a pontuação, melhor a posição.`;
     const ordemTxt = cfg.criterio === "combinado" ? "pontos × qualidade" : "pontos";
-    return `<div class="tv-wrap${cfg.mostrarTrimestre ? "" : " sem-tri"}${cfg.mostrarObs ? "" : " sem-obs"}">
+    return `<div class="tv-wrap${cfg.mostrarTrimestre ? "" : " sem-tri"}${cfg.mostrarObs ? "" : " sem-obs"}">${this.FLUXO}
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Ranking de Repositores</h1><p>Dados até ${dd} · ${d.dec} dia(s) útil(eis) no mês</p></div>
         <div class="tv-clock"><b id="tv-hora"></b><small id="tv-upd"></small></div>${this.previaOn ? `<div class="tv-bt"><button type="button" class="tv-x" id="tv-x" title="${this.rotuloSair()}">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>` : ""}</header>
       <section class="tv-hero">
@@ -406,7 +408,7 @@ const PainelTV = {
         <div class="pv-mp"><b>${this.n(e.pts)}</b><small>pontos</small></div></div>`; };
     const eq = p.equipe.slice(0, 12), mais = p.equipe.length - eq.length;
     const stat = (v, rot, estilo)=>`<div class="pv-s"><b${estilo ? ` style="${estilo}"` : ""}>${v}</b><span>${rot}</span></div>`;
-    return `<div class="pv-wrap" style="--pc:${cor}">
+    return `<div class="pv-wrap" style="--pc:${cor}">${this.FLUXO}
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>${h(p.b.nome || "Bloco")} · ruas ${p.a} a ${p.z}</h1><p>Pivô, qualidade por rua e produção da equipe · ${mes} até hoje</p></div></header>
       <section class="pv-main">
         <div class="tv-box pv-lead"><h2><span>${p.pivos.length > 1 ? "Pivôs do bloco" : "Pivô do bloco"}</span></h2><div class="pv-ps${p.pivos.length > 1 ? " dois" : ""}">${lead}</div>
@@ -427,7 +429,7 @@ const PainelTV = {
     const r61 = P.ruas61(), r58 = P.os58PorRua(), c61 = P.cards61(), c58 = P.cards58();
     const m61 = Math.max(1, ...r61.map(x=>x.count)), m58 = Math.max(1, ...r58.map(x=>x.count));
     const grade = (lista, max)=> lista.map((x,i)=>`<div class="ab-c${x.count ? "" : " z"}" style="background:${this.heatCor(x.count, max)};animation-delay:${(.45+i*.02).toFixed(2)}s"><span>Rua ${x.rua}</span><b>${x.count}</b></div>`).join("");
-    return `<div class="pv-wrap">
+    return `<div class="pv-wrap">${this.FLUXO}
       <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Abastecimento · Mapa de calor</h1><p>Onde vai descer (tipo 61) e as O.S. pendentes (tipo 58), rua por rua</p></div></header>
       <section class="ab-main">
         <div class="tv-box ab-bx"><h2><span>Tipo 61 — de onde vai descer</span><small>${fmtNum(c61.total)} no total${c61.maiorDemanda ? ` · maior demanda: rua ${c61.maiorDemanda.rua} (${fmtNum(c61.maiorDemanda.count)})` : ""}</small></h2><div class="ab-g">${grade(r61, m61)}</div></div>
