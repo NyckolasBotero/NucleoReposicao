@@ -4,9 +4,14 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.5";
+const APP_VERSAO = "2.39.6";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.6", data:"2026-12-09", titulo:"Painel TV: Desempenho Geral com colunas alinhadas", itens:[
+    "Colunas numéricas com a mesma largura e o mesmo espaçamento, separadas por uma linha discreta; só a coluna Ritmo é um pouco mais larga, por causa das variações.",
+    "Todos os textos alinhados à direita, exceto os nomes; subtítulos logo abaixo do título de cada coluna.",
+    "Títulos sem quebra de linha (QUAL. MÊS ATUAL e QUAL. MÊS ANT. ficam em uma linha só)."
+  ]},
   { v:"2.39.5", data:"2026-12-09", titulo:"Painel TV: sem barra de rolagem lateral", itens:[
     "Removida a barra de rolagem que aparecia à direita enquanto o painel carregava (era a da página por trás). A rolagem automática da tabela continua igual."
   ]},

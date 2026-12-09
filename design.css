@@ -1350,3 +1350,13 @@ body.sb-collapsed #sb-versao{ display:none; }
 html.tv-modo, html.tv-modo body{ overflow:hidden !important; scrollbar-width:none; }
 html.tv-modo::-webkit-scrollbar, html.tv-modo body::-webkit-scrollbar{ display:none; }
 #tv-root, #tv-root .tv-sc{ scrollbar-width:none; } #tv-root::-webkit-scrollbar, #tv-root .tv-sc::-webkit-scrollbar{ display:none; }
+
+/* Desempenho Geral: colunas iguais, textos à direita (menos o nome), separadores discretos, sem quebra de título */
+.tv-th th{ text-align:right; white-space:nowrap; font-size:.76em; letter-spacing:.35px; padding:.3em .9em .3em .5em; }
+.tv-th th.nm{ text-align:left; padding-left:.4em; }
+.tv-th .ht{ min-height:0; line-height:1.2; }
+.tv-th th small{ margin-top:.2em; font-size:.95em; white-space:nowrap; }
+.tv-sc td{ text-align:right; padding:.3em .9em .3em .5em; }
+.tv-sc td.nm{ text-align:left; padding-left:.4em; }
+.tv-th th:nth-child(n+3), .tv-sc td:nth-child(n+3){ border-left:1px solid rgba(255,255,255,.07); }
+.tv-sc td.r .rit{ flex-wrap:nowrap; column-gap:.45em; white-space:nowrap; }
