@@ -4,9 +4,14 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.37.0";
+const APP_VERSAO = "2.37.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.37.1", data:"2026-12-08", titulo:"Auditoria e Atribuição de Ruas passam a mostrar o mesmo % de qualidade", itens:[
+    "Retornos: ao filtrar um repositor na Auditoria, o peso da rua era recalculado só com as auditorias dele, e o % saía diferente do mostrado na Atribuição de Ruas, no ranking e no PDF. Agora o peso da rua considera todas as auditorias da rua no período, nas duas telas.",
+    "Ruas: o card % Qualidade · Ruas da Auditoria ignorava os filtros de repositor, rua, auditor e quadro atual (mostrava o CD inteiro). Agora respeita os mesmos filtros do card de Retornos.",
+    "A linha Evolução mês a mês continua mostrando o CD inteiro, sem filtros."
+  ]},
   { v:"2.37.0", data:"2026-12-08", titulo:"Saldo Baixo (1707 PREV), Histórico de Abast. e blocos de pivô no mapa do CD", itens:[
     "Nova aba Nível Abastecimento > Saldo Baixo (1707 PREV): carregue o arquivo 1707 PREV (fica salvo no navegador). O sistema acha os produtos que têm produto no pique (AP) e não têm aéreo (AE) disponível, converte em caixas pela QTUNITCX da 8022 Nova e aplica o limite editável (padrão: abaixo de 5 caixas; clique em Buscar para aplicar).",
     "Saldo Baixo mostra as ruas com mais produtos em saldo baixo (gráfico e ranking), a % do saldo baixo por classificação do endereço (Inteiro, Meio, Terço, Drive-in) e a % de cada classe que está em saldo baixo, além da lista de produtos com exportação em CSV. É possível considerar só o que está abaixo do limite ou todos sem aéreo, e ignorar ou não AE avariado/bloqueado.",
