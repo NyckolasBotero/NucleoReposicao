@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.39.2";
+const APP_VERSAO = "2.39.3";
 
 const NOTAS_VERSAO = [
+  { v:"2.39.3", data:"2026-12-09", titulo:"Painel TV: carregamento mais limpo", itens:[
+    "A tela de carregamento ficou só com a logo (maior), os círculos animados em volta e o status do que está sendo feito (buscando dados, carregando auditorias, parâmetros e fotos, montando o painel)."
+  ]},
   { v:"2.39.2", data:"2026-12-09", titulo:"Painel TV: pivôs só com ruas atribuídas", itens:[
     "O recorte do mapa de cada pivô agora mostra só as ruas que têm repositor atribuído; ruas sem ninguém não aparecem."
   ]},

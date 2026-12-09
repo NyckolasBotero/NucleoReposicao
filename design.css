@@ -1212,9 +1212,9 @@ body.sb-collapsed #sb-versao{ display:none; }
 #tv-load.sai{ opacity:0; transform:scale(1.04); pointer-events:none; }
 #tv-load .tl-fx{ position:absolute; inset:-20%; background:conic-gradient(from 0deg at 50% 50%, rgba(77,143,255,.18), transparent 25%, rgba(123,224,195,.14) 50%, transparent 75%, rgba(77,143,255,.18)); filter:blur(60px); animation:tlSpin 26s linear infinite; }
 #tv-load .tl-c{ position:relative; z-index:1; text-align:center; display:flex; flex-direction:column; align-items:center; font-size:clamp(12px, min(1.1vw, 2vh), 30px); }
-#tv-load .tl-logo{ position:relative; width:15em; height:15em; display:grid; place-items:center; margin-bottom:2em; }
-#tv-load .tl-logo img{ width:7.6em; height:auto; position:relative; z-index:2; animation:tlPulse 2.6s ease-in-out infinite; filter:drop-shadow(0 0 1.2em rgba(255,255,255,.45)); }
-#tv-load .tl-logo::before{ content:""; position:absolute; inset:2.2em; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.22), transparent 70%); animation:tlGlow 2.6s ease-in-out infinite; }
+#tv-load .tl-logo{ position:relative; width:24em; height:24em; display:grid; place-items:center; margin-bottom:1.4em; }
+#tv-load .tl-logo img{ width:15em; height:auto; position:relative; z-index:2; animation:tlPulse 2.6s ease-in-out infinite; filter:drop-shadow(0 0 1.2em rgba(255,255,255,.45)); }
+#tv-load .tl-logo::before{ content:""; position:absolute; inset:3.6em; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.22), transparent 70%); animation:tlGlow 2.6s ease-in-out infinite; }
 #tv-load .tl-ring{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 #tv-load .tl-ring circle{ fill:none; stroke-linecap:round; }
 #tv-load .tl-r0{ stroke:rgba(255,255,255,.14); stroke-width:2; }
@@ -1336,3 +1336,12 @@ body.sb-collapsed #sb-versao{ display:none; }
 .pv-lead .tv-pi.ini b{ font-size:5em; }
 .pv-ps.dois .tv-ph.g{ width:11em; height:11em; } .pv-ps.dois .tv-pi.ini b{ font-size:3.6em; }
 .pv-lead .pv-p b{ font-size:1.9em; }
+
+/* tela de carregamento: logo grande, anéis em volta e o status */
+#tv-load .tl-r3{ stroke:rgba(123,224,195,.85); stroke-width:2.5; stroke-dasharray:30 440; transform-origin:100px 100px; animation:tlSpin 2.4s linear infinite; }
+#tv-load .tl-p{ position:absolute; inset:2.4em; border-radius:50%; border:.12em solid rgba(255,255,255,.35); animation:tlPing 2.6s ease-out infinite; }
+#tv-load #tl-st{ margin:0; font-size:1.7em; font-weight:600; letter-spacing:.04em; opacity:.92; min-height:1.5em; }
+#tv-load #tl-st.troca{ animation:tlTroca .6s ease both; }
+@keyframes tlPing{ 0%{ transform:scale(.8); opacity:.7; } 100%{ transform:scale(1.18); opacity:0; } }
+@keyframes tlTroca{ from{ opacity:0; transform:translateY(.5em); } to{ opacity:.92; transform:none; } }
+#tv-load .tl-ring{ overflow:visible; }
