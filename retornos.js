@@ -101,6 +101,9 @@ const RetornoQ = {
     const D = this.dados;
     let aud = this.filtrar(D.aud, ini, fim), rot = this.filtrar(D.rot, ini, fim);
     if(f.rua!=null){ aud = aud.filter(x=>x.rua===f.rua); rot = rot.filter(x=>x.rua===f.rua); }
+    // o peso da rua depende de TODAS as auditorias dela no período; filtrar por repositor não pode mudar o peso
+    // (senão a Auditoria e a Atribuição de Ruas mostram % diferentes para o mesmo repositor)
+    const baseCount = new Map(); aud.forEach(x=> baseCount.set(x.rua, (baseCount.get(x.rua)||0)+1));
     // linha com colaborador (NC) = dele; linha conforme (sem colaborador) = de quem respondia pela rua na data
     const expand = x=> x.codKey ? [x] : this.responsaveisEm(x.rua, x.data).filter(r=>r.codKey).map(r=>({ ...x, codKey:r.codKey, nome:r.nome }));
     if(f.codKey) aud = aud.filter(x=> expand(x).some(y=>y.codKey===f.codKey));
@@ -110,7 +113,7 @@ const RetornoQ = {
     const rua = n=>{ if(!ruasMap.has(n)) ruasMap.set(n,{ rua:n, retornos:0, auditados:0, erros:0 }); return ruasMap.get(n); };
     rot.forEach(x=> rua(x.rua).retornos++);
     aud.forEach(x=>{ const r = rua(x.rua); r.auditados++; if(x.nc) r.erros++; });
-    const ruas = Array.from(ruasMap.values()).map(r=>({ ...r, peso:this.peso(r.auditados), perdidos:this.perdidos(r.auditados,r.erros) }))
+    const ruas = Array.from(ruasMap.values()).map(r=>{ const peso = this.peso(baseCount.get(r.rua) || r.auditados); return { ...r, peso, perdidos: r.auditados>0 ? peso*r.erros : 0 }; })
       .map(r=>({ ...r, qualidade:this.qualidade(r.auditados, r.perdidos), cobertura: r.retornos ? r.auditados*100/r.retornos : null }))
       .sort((a,b)=>a.rua-b.rua);
     const porRua = new Map(ruas.map(r=>[r.rua,r]));
@@ -186,7 +189,8 @@ const RetornoQ = {
     const box = document.getElementById("aud-topo"); if(!box) return;
     const st = AuditOnline.state, ini = st.dataInicial, fim = st.dataFinal;
     const rowsPer = (AuditOnline.rows||[]).filter(x=>{ const d = dateOnly(x.data); return (!ini || d>=dateOnly(ini)) && (!fim || d<=dateOnly(fim)); });
-    const qRua = this.qRuas(rowsPer);
+    // mesmos filtros da tela (rua, repositor, auditor, quadro atual) que o card de Retornos já respeitava
+    const qRua = this.qRuas(AuditOnline.filtrarRepQuadro(rowsPer, st));
     const pronto = !!(this.dados && !this.dados.diag.falta.length);
     const qRet = pronto ? this.calcular(ini, fim, this.filtrosTela()).tot.qualidade : null;
     const geral = this.media(qRet, qRua);
