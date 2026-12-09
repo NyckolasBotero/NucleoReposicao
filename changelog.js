@@ -4,9 +4,17 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.37.3";
+const APP_VERSAO = "2.38.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.38.0", data:"2026-12-08", titulo:"Painel TV: carregamento, foto da equipe, pivôs e abastecimento", itens:[
+    "Ao clicar em Play, o painel abre com a tela “Carregando painel”: símbolo Santa Therezinha em branco, anel animado e barra de progresso, na identidade da empresa.",
+    "A cada volta completa da tabela do ranking, o painel mostra a foto da equipe com o texto “EQUIPE REPOSIÇÃO 2026!” (uma foto por volta, em ordem; as fotos ficam na pasta fotos/).",
+    "Depois da foto, um quadro por bloco de pivô: quem é o pivô, % de qualidade do bloco, recorte do mapa do CD só com as ruas dele em mapa de calor (% de cada rua), produção do mês até agora (pontos, projeção e O.S. 58) e a equipe com qualidade, status e pontos de cada um.",
+    "Também mostra o mapa de calor do abastecimento: tipo 61 (de onde vai descer) e O.S. 58 pendentes, rua por rua.",
+    "Administração > Parâmetros Painel TV: liga/desliga cada tela extra, muda o texto da foto e o tempo de cada tela.",
+    "Indicadores > Projeção: o gráfico de barras das O.S. 58 virou quadrados com mapa de calor por rua, igual ao do tipo 61."
+  ]},
   { v:"2.37.3", data:"2026-12-08", titulo:"Auditoria: evolução mês a mês segue os filtros", itens:[
     "O gráfico Evolução mês a mês (Retornos, Ruas e Geral dos 2) agora respeita os filtros da tela: repositor, rua, auditor e Somente quadro atual. Antes mostrava sempre o CD inteiro. O filtro de datas continua não limitando os meses exibidos."
   ]},

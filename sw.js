@@ -1,6 +1,6 @@
 /* Gestão STA – funcionamento como aplicativo (PWA) */
-const VERSION = 'nucleo-v9';
-const CORE = ['./', './index.html', './devolucao_movel.html', './manifest_devolucao.json', './app.js', './changelog.js', './docs_filtros.js', './comissao.js', './admin.js', './alertas.js', './painel_tv.js', './certificados_modelos.js', './certificados.js', './ruas.js', './prev.js', './design.js', './design.css', './regras.js', './parametros.js', './feedbacks.js', './nc.js', './fbdocs.js', './retornos.js', './lancamentos.js', './coletores.js', './devolucao.js', './scanner.js', './manifest.json', './icon-192.png', './icon-512.png', './logo.png', './logo-branco.png'];
+const VERSION = 'nucleo-v10';
+const CORE = ['./', './index.html', './devolucao_movel.html', './manifest_devolucao.json', './app.js', './changelog.js', './docs_filtros.js', './comissao.js', './admin.js', './alertas.js', './painel_tv.js', './certificados_modelos.js', './certificados.js', './ruas.js', './prev.js', './design.js', './design.css', './regras.js', './parametros.js', './feedbacks.js', './nc.js', './fbdocs.js', './retornos.js', './lancamentos.js', './coletores.js', './devolucao.js', './scanner.js', './manifest.json', './icon-192.png', './icon-512.png', './logo.png', './logo-branco.png', './fotos/equipe-1.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

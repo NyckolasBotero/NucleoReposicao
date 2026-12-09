@@ -19,8 +19,11 @@ const PainelTV = {
     cores:{ preset:"azul", c0:"#0a1f3f", c1:"#2a63b8", c2:"#f28c28" },
     pulso1:true,
     aura:{ 1:{ estilo:"brilho", cor:"#ffd24d" }, 2:{ estilo:"brilho", cor:"#cfd6df" }, 3:{ estilo:"brilho", cor:"#e0955a" } },
-    auraSeq:{ ativa:true, cor:"#4dd8ff" }
+    auraSeq:{ ativa:true, cor:"#4dd8ff" },
+    slides:{ fotos:true, pivos:true, abast:true, seg:14, titulo:"EQUIPE REPOSIÇÃO 2026!" }   // telas extras ao fim de cada volta da tabela
   },
+  FOTOS_EQUIPE:["fotos/equipe-1.jpg"],   // fotos da equipe (uma por volta, em ordem); para mais fotos, é só acrescentar o arquivo aqui
+  _fi:0, _cid:0,
   PRESETS: {
     azul:     { nome:"Azul e laranja", c0:"#0a1f3f", c1:"#2a63b8", c2:"#f28c28", b1:"#4d8fff", b2:"#7be0c3" },
     verde:    { nome:"Verde",          c0:"#06261c", c1:"#1f8f68", c2:"#e0c23a", b1:"#3ee0a0", b2:"#9be37a" },
@@ -286,7 +289,7 @@ const PainelTV = {
   desenhar(){
     if(!this.root) return;
     let d = null; try{ d = this.calc(); }catch(e){ console.error(e); }
-    this._dados = d;
+    this._dados = d; this._cid++;   // redesenhou: interrompe telas extras em andamento
     if(!d){ this.root.innerHTML = `<div class="tv-wrap"><div class="tv-vazio">Sem dados para o painel. Atualize os dados e tente de novo.</div><button type="button" class="tv-x" id="tv-x">${Icons.svg("x",18)}<span>${this.rotuloSair()}</span></button></div>`; }
     else this.root.innerHTML = this.html(d);
     this.aplicarTema();
@@ -303,13 +306,163 @@ const PainelTV = {
   rolar(reinicia){
     if(this._rol){ clearInterval(this._rol); this._rol = null; }
     const sc = this.root && this.root.querySelector("#tv-sc"); if(!sc) return;
-    let pausa = 60, fase = "desce"; if(reinicia) sc.scrollTop = 0;
+    let pausa = 60, fase = "desce", parado = false, t0 = Date.now(); if(reinicia) sc.scrollTop = 0;
+    const volta = ()=>{
+      parado = true;
+      this.ciclo().then(ok=>{ if(ok === false) return; sc.scrollTop = 0; fase = "desce"; pausa = 80; t0 = Date.now(); parado = false; });
+    };
     this._rol = setInterval(()=>{
-      if(sc.scrollHeight <= sc.clientHeight + 2) return;
+      if(parado) return;
+      if(sc.scrollHeight <= sc.clientHeight + 2){ if(Date.now() - t0 > 30000) volta(); return; }   // tabela cabe toda: dá a volta a cada 30 s
       if(pausa > 0){ pausa--; return; }
       if(fase === "desce"){ sc.scrollTop += 1; if(sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1){ fase = "sobe"; pausa = 100; } }
-      else { sc.scrollTop = 0; fase = "desce"; pausa = 80; }
+      else volta();
     }, Math.max(8, Math.round(120 / Math.min(10, Math.max(1, Number(this.cfgAtual().velocidade) || 3)))));   // velocidade 1 (lenta) a 10 (rápida)
+  },
+
+  /* ------------------------------ telas extras: foto da equipe, pivôs e abastecimento ------------------------------ */
+  esperar(ms, id){ return new Promise(r=> setTimeout(()=> r(id === this._cid && !!this.root), ms)); },
+  corQ2(v){ return v == null ? "#9fb0c6" : v >= 95 ? "#3fe0a0" : v >= 90 ? "#7ab4ff" : v >= 80 ? "#ffc15a" : "#ff7b7b"; },
+  statusQ(v){ return v == null ? "Sem auditoria" : v >= 95 ? "Excelente" : v >= 90 ? "Bom" : v >= 80 ? "Atenção" : "Crítico"; },
+  /** cor do mapa de calor de abastecimento (claro → laranja → vermelho); zero fica apagado */
+  heatCor(v, max){
+    if(!v) return "rgba(255,255,255,.10)";
+    const r = Math.min(1, v / Math.max(1, max)), st = [[240,201,110],[224,138,31],[214,69,69]];
+    let a = st[0], b = st[1], p0 = 0; if(r > .5){ a = st[1]; b = st[2]; p0 = .5; }
+    const t = (r - p0) / .5, c = a.map((x,i)=> Math.round(x + (b[i]-x)*t));
+    return `rgb(${c.join(",")})`;
+  },
+  async garantirRuas(){
+    const R = window.RuasUI; if(!R) return false;
+    if(!R.carregado){ try{ await R.carregar(); }catch(e){} }
+    try{
+      const ps = [];
+      if(window.AuditOnline && AuditOnline.rows === null && !AuditOnline.loading) ps.push(AuditOnline.load());
+      if(window.RetornoQ && !RetornoQ.dados && !RetornoQ.carregando && !RetornoQ.erro) ps.push(RetornoQ.carregar());
+      if(ps.length) await Promise.all(ps.map(x=>Promise.resolve(x).catch(()=>{})));
+    }catch(e){}
+    return !!R.carregado;
+  },
+  /** um bloco de pivô: quem é o pivô, qualidade das ruas do bloco (por rua), produção e a equipe */
+  pivosDados(d){
+    const R = window.RuasUI; if(!R || !R.carregado) return [];
+    const bl = R.blocos(); if(!bl.length) return [];
+    const met = R.metricas(), lin = new Map(d.tabela.map(l=>[l.cod, l])), out = [];
+    bl.forEach((b, i)=>{
+      const a = Number(b.ruaIni), z = Number(b.ruaFim);
+      const pivos = R.codsDe(b).map(c=>{
+        const pe = (R.pessoas||[]).find(x=>R.dig(x.mat) === c), ck = R.ck(pe ? pe.mat : c), nome = pe ? R.curto(pe.nome) : c;
+        return { l: lin.get(ck) || { cod:ck, nome }, nome, m: met.get(ck) || null };
+      });
+      const pset = new Set(pivos.map(x=>x.l.cod)), eq = new Map();
+      for(let n=a;n<=z;n++) (R.estado[n]||[]).forEach(p=>{
+        const ck = R.ck(p.mat); if(pset.has(ck)) return;
+        if(!eq.has(ck)) eq.set(ck, { ck, nome:p.nome, ruas:[] }); eq.get(ck).ruas.push(n);
+      });
+      const equipe = Array.from(eq.values()).map(e=>{ const l = lin.get(e.ck); return { l: l || { cod:e.ck, nome:R.curto(e.nome) }, ruas:e.ruas, m: met.get(e.ck) || null, pts: l ? l.pAtu : 0 }; }).sort((x,y)=> y.pts - x.pts);
+      if(!pivos.length && !equipe.length) return;
+      const todos = equipe.map(x=>x.l.pAtu !== undefined ? x.l : lin.get(x.l.cod)).concat(pivos.map(x=>lin.get(x.l.cod))).filter(Boolean);
+      const sum = (f)=> todos.reduce((t,l)=> t + (Number(l[f])||0), 0);
+      out.push({ b, i, a, z, pivos, equipe, q:R.qualBloco(b).q, qr:R.qualPorRua(b), pts:sum("pAtu"), proj:sum("proj"),
+        os: equipe.concat(pivos).reduce((t,x)=> t + (x.m ? x.m.os : 0), 0) });
+    });
+    return out;
+  },
+  htmlFoto(s){
+    const c = this.cfgAtual().slides || {}, t = String(c.titulo || "EQUIPE REPOSIÇÃO 2026!");
+    return `<div class="sl-foto"><img src="${this.h(s.src)}" alt=""><div class="sl-fo"><img src="logo-branco.png" alt=""><h2>${this.h(t)}</h2></div></div>`;
+  },
+  htmlPivo(d, p){
+    const R = window.RuasUI, h = s=>this.h(s), cor = R.COR_BLOCO[p.i % R.COR_BLOCO.length];
+    const q = p.q, ref = d.ref, mes = `${h(d.mesAtu)}`;
+    const lead = p.pivos.length ? p.pivos.map(pv=>`<div class="pv-p">${this.foto(d, pv.l, 0, "g")}<b>${h(pv.nome)}</b><small>Pivô${pv.l.pAtu !== undefined ? ` · ${this.n(pv.l.pAtu)} pontos no mês` : ""}</small></div>`).join("")
+      : `<div class="pv-p"><b>Sem pivô definido</b></div>`;
+    const geral = m=> m ? m.geral : null;
+    const cartao = e=>{ const g = geral(e.m);
+      return `<div class="pv-m">${this.av(e.l)}<div class="pv-mn"><strong>${h(e.l.nome)}</strong><small>${e.ruas.length > 1 ? "Ruas" : "Rua"} ${e.ruas.join(", ")}</small></div>
+        <div class="pv-mq" style="color:${this.corQ2(g)}"><b>${g == null ? "—" : fmtNum(g,1)+"%"}</b><small>${this.statusQ(g)}</small></div>
+        <div class="pv-mp"><b>${this.n(e.pts)}</b><small>pontos</small></div></div>`; };
+    const eq = p.equipe.slice(0, 12), mais = p.equipe.length - eq.length;
+    const stat = (v, rot, estilo)=>`<div class="pv-s"><b${estilo ? ` style="${estilo}"` : ""}>${v}</b><span>${rot}</span></div>`;
+    return `<div class="pv-wrap" style="--pc:${cor}">
+      <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>${h(p.b.nome || "Bloco")} · ruas ${p.a} a ${p.z}</h1><p>Pivô, qualidade por rua e produção da equipe · ${mes} até hoje</p></div></header>
+      <section class="pv-main">
+        <div class="tv-box pv-lead"><h2><span>${p.pivos.length > 1 ? "Pivôs do bloco" : "Pivô do bloco"}</span></h2><div class="pv-ps">${lead}</div>
+          <div class="pv-bq" style="color:${this.corQ2(q)}"><b>${q == null ? "—" : fmtNum(q,1)+"%"}</b><span>qualidade do bloco</span></div>
+          <div class="pv-ss">${stat(this.n(p.pts), "pontos no mês")}${stat(this.n(p.proj), "projeção do mês")}${stat(fmtNum(p.os,0), "O.S. 58 no mês")}</div></div>
+        <div class="tv-box pv-map"><h2><span>Mapa de calor da qualidade</span><small>cada rua com o seu %</small></h2>
+          <div class="pv-mapa">${R.svgRecorte(p, p.qr, null)}</div>
+          <div class="pv-leg"><span>pior</span><i></i><span>melhor</span><em>cinza = sem auditoria no período</em></div></div>
+      </section>
+      <section class="tv-box pv-eq"><h2><span>Equipe do pivô</span><small>${p.equipe.length} colaborador(es)</small></h2>
+        <div class="pv-eg">${eq.map(cartao).join("") || `<div class="tv-vazio">Nenhum repositor atribuído às ruas deste bloco.</div>`}</div>${mais > 0 ? `<div class="pv-mais">+ ${mais} colaborador(es)</div>` : ""}</section>
+    </div>`;
+  },
+  htmlAbast(){
+    const P = window.Projection; if(!P) return "";
+    let rows = []; try{ rows = P.getRows(); }catch(e){}
+    if(!rows.length) return "";
+    const r61 = P.ruas61(), r58 = P.os58PorRua(), c61 = P.cards61(), c58 = P.cards58();
+    const m61 = Math.max(1, ...r61.map(x=>x.count)), m58 = Math.max(1, ...r58.map(x=>x.count));
+    const grade = (lista, max)=> lista.map(x=>`<div class="ab-c${x.count ? "" : " z"}" style="background:${this.heatCor(x.count, max)}"><span>Rua ${x.rua}</span><b>${x.count}</b></div>`).join("");
+    return `<div class="pv-wrap">
+      <header class="tv-top"><img src="logo-branco.png" alt="" class="tv-logo"><div class="tv-tt"><h1>Abastecimento · Mapa de calor</h1><p>Onde vai descer (tipo 61) e as O.S. pendentes (tipo 58), rua por rua</p></div></header>
+      <section class="ab-main">
+        <div class="tv-box ab-bx"><h2><span>Tipo 61 — de onde vai descer</span><small>${fmtNum(c61.total)} no total${c61.maiorDemanda ? ` · maior demanda: rua ${c61.maiorDemanda.rua} (${fmtNum(c61.maiorDemanda.count)})` : ""}</small></h2><div class="ab-g">${grade(r61, m61)}</div></div>
+        <div class="tv-box ab-bx"><h2><span>Tipo 58 — O.S. pendentes por rua</span><small>${fmtNum(c58.doisOuMaisDias)} há 2+ dias · ${fmtNum(c58.doDiaHoje)} para hoje · ${fmtNum(c58.total)} no total</small></h2><div class="ab-g">${grade(r58, m58) || `<div class="tv-vazio">Nenhuma O.S. 58.</div>`}</div></div>
+      </section></div>`;
+  },
+  slidesLista(d){
+    const c = this.cfgAtual().slides || {}, a = [];
+    if(c.fotos !== false && this.FOTOS_EQUIPE.length) a.push({ tipo:"foto", src:this.FOTOS_EQUIPE[this._fi++ % this.FOTOS_EQUIPE.length] });
+    if(c.pivos !== false) this.pivosDados(d).forEach(p=> a.push({ tipo:"pivo", p }));
+    if(c.abast !== false){ const hh = this.htmlAbast(); if(hh) a.push({ tipo:"abast", html:hh }); }
+    return a;
+  },
+  /** ao fim de cada volta da tabela: foto da equipe → um quadro por pivô → abastecimento → volta ao ranking. Devolve false se foi interrompido. */
+  async ciclo(){
+    const id = ++this._cid, d = this._dados; if(!d || !this.root) return true;
+    const c = this.cfgAtual().slides || {}; if(c.fotos === false && c.pivos === false && c.abast === false) return true;
+    try{ if(c.pivos !== false || c.abast !== false) await this.garantirRuas(); }catch(e){}
+    if(id !== this._cid || !this.root) return false;
+    let lista = []; try{ lista = this.slidesLista(d); }catch(e){ console.error(e); }
+    if(!lista.length) return true;
+    const ov = document.createElement("div"); ov.className = "tv-sl"; this.root.appendChild(ov);
+    const seg = Math.min(60, Math.max(5, Number(c.seg) || 14));
+    for(const s of lista){
+      if(id !== this._cid || !this.root) return false;
+      try{ ov.innerHTML = s.tipo === "foto" ? this.htmlFoto(s) : s.tipo === "pivo" ? this.htmlPivo(d, s.p) : s.html; }catch(e){ console.error(e); continue; }
+      ov.className = "tv-sl"; void ov.offsetWidth; ov.classList.add("on");
+      if(!await this.esperar(s.tipo === "foto" ? Math.max(8, seg - 3) * 1000 : seg * 1000, id)) return false;
+      ov.classList.remove("on");
+      if(!await this.esperar(700, id)) return false;
+    }
+    ov.remove(); return id === this._cid;
+  },
+
+  /* ------------------------------ tela de carregamento (ao clicar em Play) ------------------------------ */
+  carregando(){
+    if(document.getElementById("tv-load")) return;
+    const el = document.createElement("div"); el.id = "tv-load"; this._tl0 = Date.now();
+    el.innerHTML = `<div class="tl-fx"></div><div class="tl-c">
+      <div class="tl-logo"><svg class="tl-ring" viewBox="0 0 200 200" aria-hidden="true"><circle class="tl-r0" cx="100" cy="100" r="92"/><circle class="tl-r1" cx="100" cy="100" r="92"/><circle class="tl-r2" cx="100" cy="100" r="78"/></svg><img src="logo-branco.png" alt=""></div>
+      <h1>Carregando painel<span class="tl-d"><i></i><i></i><i></i></span></h1>
+      <p id="tl-st">Buscando os dados mais recentes</p>
+      <div class="tl-bar"><i></i></div></div><small class="tl-rod">Gestão STA · Santa Therezinha</small>`;
+    document.body.appendChild(el);
+    const msgs = ["Buscando os dados mais recentes", "Calculando o ranking de repositores", "Conferindo qualidade e produção", "Preparando fotos da equipe", "Montando o painel"]; let i = 0;
+    this._tlI = setInterval(()=>{ const t = document.getElementById("tl-st"); if(t){ i = (i + 1) % msgs.length; t.textContent = msgs[i]; } }, 1700);
+    // se pedir login (sessão vencida), sai da frente para a pessoa conseguir entrar; trava de segurança em 90 s
+    this._tlW = setInterval(()=>{
+      const ls = document.getElementById("login-screen"), idade = Date.now() - this._tl0;
+      if(idade > 90000 || (idade > 5000 && ls && !ls.classList.contains("hidden") && !ls.classList.contains("carregando") && !ls.classList.contains("saindo"))) this.fimCarga(true);
+    }, 800);
+  },
+  fimCarga(ja){
+    const el = document.getElementById("tv-load"); if(!el) return;
+    clearInterval(this._tlW); clearInterval(this._tlI);
+    const falta = ja ? 0 : Math.max(0, 2800 - (Date.now() - (this._tl0 || 0)));   // fica pelo menos um tempinho, para a animação não "piscar"
+    setTimeout(()=>{ el.classList.add("sai"); setTimeout(()=> el.remove(), 900); }, falta);
   },
 
   /* ------------------------------ abrir / fechar ------------------------------ */
@@ -380,7 +533,7 @@ const PainelTV = {
     if(!this.aberto) return;
     document.title = "Painel TV — Gestão STA";
     const r = document.createElement("div"); r.id = "tv-root"; r.setAttribute("role","dialog"); r.setAttribute("aria-label","Painel de pontuação");
-    document.body.appendChild(r); this.root = r; this.desenhar();
+    document.body.appendChild(r); this.root = r; this.desenhar(); this.fimCarga();
     this._t.push(setInterval(()=> this.relogio(), 20000));
     this._t.push(setInterval(async ()=>{ if(!this.aberto) return; await this.cfgCarregar(); await this.fotosCarregar(); this.desenhar(); }, 5*60*1000));   // pega mudanças de parâmetros e fotos
     this._t.push(setInterval(()=>{ const b = document.getElementById("btn-refresh-online"); if(b && this.aberto) b.click(); }, 15*60*1000));   // recarrega os dados sozinho
@@ -406,7 +559,7 @@ const PainelTV = {
   },
   fechar(){
     if(this.previaOn){ this.previaOn = false; this.cfg = this._cfgReal || this.cfg; this._cfgReal = null; document.removeEventListener("keydown", this._k); }
-    this.aberto = false; this._entrando = false;
+    this.aberto = false; this._entrando = false; this._cid++;
     this._t.forEach(clearInterval); this._t = []; if(this._rol){ clearInterval(this._rol); this._rol = null; }
     document.removeEventListener("fullscreenchange", this._esc);
     try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -469,6 +622,10 @@ const PainelTV = {
         </div>
         <div class="tvp-cores" id="tvp-cores"><label>Fundo<input type="color" id="tvp-c0" value="${h(c.cores.c0)}"></label><label>Destaque 1<input type="color" id="tvp-c1" value="${h(c.cores.c1)}"></label><label>Destaque 2<input type="color" id="tvp-c2" value="${h(c.cores.c2)}"></label></div>
         <div class="tvp-grid">${chk("pulso", c.pulso1, "1º lugar pulsando devagar")}</div>
+        <h4 class="tvp-h">Telas extras (ao fim de cada volta da tabela)</h4>
+        <div class="tvp-grid">${chk("sl-fotos", (c.slides||{}).fotos !== false, "Foto da equipe", "Uma foto por volta, em ordem (fotos da pasta fotos/)")}${chk("sl-pivos", (c.slides||{}).pivos !== false, "Pivô de cada equipe", "Qualidade por rua (mapa de calor), produção e como a equipe está")}${chk("sl-abast", (c.slides||{}).abast !== false, "Mapa de calor do abastecimento", "Tipo 61 (de onde vai descer) e O.S. 58 pendentes por rua")}</div>
+        <div class="adm-form"><label>Texto sobre a foto<input type="text" id="tvp-sl-titulo" maxlength="60" value="${h((c.slides||{}).titulo || "EQUIPE REPOSIÇÃO 2026!")}"></label>
+          <label>Segundos em cada tela extra<input type="number" id="tvp-sl-seg" min="5" max="60" value="${Number((c.slides||{}).seg)||14}"></label></div>
         <h4 class="tvp-h">Aura ao redor da foto</h4>
         <div class="tvp-auras">${aura(1,"1º lugar")}${aura(2,"2º lugar")}${aura(3,"3º lugar")}
           <div class="tvp-aura"><strong>Em sequência</strong><label class="tvp-mini"><input type="checkbox" id="tvp-as"${c.auraSeq.ativa ? " checked" : ""}> energia</label><input type="color" id="tvp-asc" value="${h(c.auraSeq.cor)}" title="Cor da aura de sequência"></div></div>
@@ -486,6 +643,7 @@ const PainelTV = {
       ritmoSemana:$("rs").checked, ritmoMes:$("rm").checked,
       colunas:{ media3:$("c-media3").checked, mesAnt:$("c-mesAnt").checked, mesAtu:$("c-mesAtu").checked, proj:$("c-proj").checked, ritmo:$("c-ritmo").checked },
       fundo:$("fundo").value, velocidade:Number($("vel").value)||3, pulso1:$("pulso").checked,
+      slides:{ fotos:$("sl-fotos").checked, pivos:$("sl-pivos").checked, abast:$("sl-abast").checked, titulo:($("sl-titulo").value||"").trim() || "EQUIPE REPOSIÇÃO 2026!", seg:Math.min(60, Math.max(5, Number($("sl-seg").value)||14)) },
       cores:{ preset:$("preset").value, c0:$("c0").value, c1:$("c1").value, c2:$("c2").value },
       aura:{ 1:{ estilo:$("au1").value, cor:$("ac1").value }, 2:{ estilo:$("au2").value, cor:$("ac2").value }, 3:{ estilo:$("au3").value, cor:$("ac3").value } },
       auraSeq:{ ativa:$("as").checked, cor:$("asc").value }
@@ -528,3 +686,4 @@ const PainelTV = {
   }
 };
 window.PainelTV = PainelTV;
+if(PainelTV.modoJanela){ if(document.body) PainelTV.carregando(); else document.addEventListener("DOMContentLoaded", ()=> PainelTV.carregando()); }

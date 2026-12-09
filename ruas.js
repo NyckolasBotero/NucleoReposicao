@@ -192,6 +192,61 @@ const RuasUI = {
     return g;
   },
 
+  /* ---------------- recorte do mapa por bloco (Painel TV): mapa de calor da qualidade de cada rua ---------------- */
+  /** cor contínua pela qualidade: vermelho (≤70) → laranja (85) → amarelo (92) → verde (97) → verde escuro (100) */
+  corCalor(v){
+    if(v==null) return "#3d4b60";
+    const pts = [[70,[214,69,69]],[85,[240,150,40]],[92,[226,200,60]],[97,[84,184,108]],[100,[24,150,94]]];
+    if(v<=pts[0][0]) return `rgb(${pts[0][1].join(",")})`;
+    for(let i=1;i<pts.length;i++){
+      if(v<=pts[i][0]){ const a = pts[i-1], b = pts[i], t = (v-a[0])/(b[0]-a[0]); return `rgb(${a[1].map((c,k)=>Math.round(c+(b[1][k]-c)*t)).join(",")})`; }
+    }
+    return `rgb(${pts[pts.length-1][1].join(",")})`;
+  },
+  /** qualidade (auditorias de rua) de cada rua do bloco no período escolhido: Map rua → { q, n } */
+  qualPorRua(b){
+    const out = new Map(); if(!(window.AuditOnline && AuditOnline.rows)) return out;
+    const { ini, fim } = this.faixa(), a = Number(b.ruaIni!=null ? b.ruaIni : b.a), z = Number(b.ruaFim!=null ? b.ruaFim : b.z), por = new Map();
+    AuditOnline.rows.forEach(r=>{
+      const d = dateOnly(r.data); if(d<ini || d>fim) return;
+      const n = Number(String(r.rua).replace(/\D/g,"")); if(!(n>=a && n<=z)) return;
+      if(!por.has(n)) por.set(n, []); por.get(n).push(r);
+    });
+    for(let n=a;n<=z;n++){ const rs = por.get(n)||[]; out.set(n, { q: rs.length ? AuditOnline.qualidadeDe(rs) : null, n:rs.length }); }
+    return out;
+  },
+  /** só as ruas do bloco, na disposição do CD (eixo central à esquerda, ruas laterais à direita), pintadas pelo mapa de calor */
+  svgRecorte(b, qr, met){
+    const a = Number(b.ruaIni!=null ? b.ruaIni : b.a), z = Number(b.ruaFim!=null ? b.ruaFim : b.z), ruas = [];
+    for(let n=a;n<=z;n++) ruas.push(n);
+    const ax = ruas.filter(n=>n<=31), top = ruas.filter(n=>n>=41).sort((x,y)=>y-x), bot = ruas.filter(n=>n>=32 && n<=40).sort((x,y)=>x-y);
+    const lat = top.concat(bot), PH = 330, PW = 44, PA = 52, LW = 560, LH = 40, LP = 46;
+    const wAx = ax.length ? (ax.length-1)*PA + PW : 0, hLat = lat.length ? lat.length*LP : 0;
+    const hTot = Math.max(ax.length ? PH : 0, hLat), xLat = ax.length ? wAx + 44 : 0, W = xLat + (lat.length ? LW : 0);
+    let g = "";
+    const nm = n=>{ const rs = this.estado[n]||[]; return rs.length ? this.curto(rs[0].nome) + (rs.length>1 ? ` +${rs.length-1}` : "") : "livre"; };
+    const cell = (n, x, y, w, h, vert)=>{
+      const e = qr.get(n) || { q:null, n:0 }, f = this.corCalor(e.q), tx = e.q==null ? "#c9d3e0" : "#fff", pq = e.q==null ? "sem aud." : Math.round(e.q)+"%";
+      let t;
+      if(vert){
+        const cx = x+w/2;
+        t = `<text x="${cx}" y="${y+26}" text-anchor="middle" font-size="22" font-weight="900" fill="${tx}">${n}</text>`
+          + `<text transform="rotate(-90 ${cx} ${y+h/2+6})" x="${cx}" y="${y+h/2+6}" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="600" fill="${tx}" fill-opacity=".92">${this.esc(nm(n))}</text>`
+          + `<text x="${cx}" y="${y+h-12}" text-anchor="middle" font-size="${e.q==null?11:15}" font-weight="900" fill="${tx}">${pq}</text>`;
+      }else{
+        const cy = y+h/2+1;
+        t = `<text x="${x+14}" y="${cy}" dominant-baseline="middle" font-size="22" font-weight="900" fill="${tx}">Rua ${n}</text>`
+          + `<text x="${x+110}" y="${cy}" dominant-baseline="middle" font-size="19" font-weight="600" fill="${tx}" fill-opacity=".92">${this.esc(nm(n))}</text>`
+          + `<text x="${x+w-14}" y="${cy}" text-anchor="end" dominant-baseline="middle" font-size="${e.q==null?14:22}" font-weight="900" fill="${tx}">${pq}</text>`;
+      }
+      return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>${t}</g>`;
+    };
+    ax.forEach((n,i)=>{ g += cell(n, i*PA, (hTot-PH)/2, PW, PH, true); });
+    lat.forEach((n,i)=>{ g += cell(n, xLat, (hTot-hLat)/2 + i*LP, LW, LH, false); });
+    if(!ruas.length) return "";
+    return `<svg class="pv-svg" viewBox="-6 -6 ${W+12} ${hTot+12}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+  },
+
   /* ---------------- mapa ---------------- */
   svg(met){
     const reps = Array.from(new Set(Object.keys(this.estado).flatMap(r=>this.matsDe(r)))).sort();
