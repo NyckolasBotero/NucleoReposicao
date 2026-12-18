@@ -1143,7 +1143,7 @@ const SUB_DA_ACAO = {
   lanc_feedback_salvar: 'Lançar Feedback', lanc_feedback_listar: 'Lançar Feedback', lanc_feedback_editar: 'Lançar Feedback', lanc_feedback_anexar: 'Lançar Feedback',
   lanc_advertencia_salvar: 'Lançar Advertência',
   lanc_advertencia_listar: 'Lançar Advertência', lanc_advertencia_editar: 'Lançar Advertência',
-  lanc_coletor_listar: 'Controle de Coletores', lanc_coletor_salvar: 'Controle de Coletores', lanc_coletor_termo: 'Controle de Coletores',
+  lanc_coletor_listar: 'Controle de Coletores', lanc_coletor_salvar: 'Controle de Coletores', lanc_coletor_termo: 'Controle de Coletores', lanc_coletor_transferir: 'Controle de Coletores', lanc_coletor_trocar: 'Controle de Coletores',
   lanc_suspensao_salvar: 'Lançar Suspensão', lanc_suspensao_listar: 'Lançar Suspensão', lanc_suspensao_editar: 'Lançar Suspensão',
   lanc_avaria_verificar: 'Lançar Avaria 9712', lanc_avaria_salvar: 'Lançar Avaria 9712', lanc_avaria_listar: 'Lançar Avaria 9712', lanc_avaria_editar: 'Lançar Avaria 9712', lanc_avaria_corrigir: 'Lançar Avaria 9712', lanc_avaria_excluir: 'Lançar Avaria 9712', lanc_base_atualizada: 'Devolução de Mercadorias',
   lanc_ferias_listar: 'Lançar Férias', lanc_ferias_salvar: 'Lançar Férias', lanc_ferias_cancelar: 'Lançar Férias',
@@ -1171,9 +1171,11 @@ function lancamento(d, s) {
     case 'lanc_advertencia_salvar': return advertenciaSalvar(d, s);
     case 'lanc_advertencia_listar': return advertenciaListar(d);
     case 'lanc_advertencia_editar': return advertenciaEditar(d, s);
-    case 'lanc_coletor_listar': return coletorListar();
+    case 'lanc_coletor_listar': return coletorListar(s);
     case 'lanc_coletor_salvar': return coletorSalvar(d, s);
     case 'lanc_coletor_termo': return coletorTermo(d, s);
+    case 'lanc_coletor_transferir': return coletorTransferir(d, s);
+    case 'lanc_coletor_trocar': return coletorTrocar(d, s);
     case 'lanc_suspensao_salvar': return suspensaoSalvar(d, s);
     case 'lanc_suspensao_listar': return suspensaoListar(d);
     case 'lanc_suspensao_editar': return suspensaoEditar(d, s);
@@ -1391,7 +1393,7 @@ function lancInit(s) {
   try { pessoas = lerTurnover().pessoas; } catch (e) { aviso = String(e.message || e); }
   const nomes = {};
   pessoas.forEach(function (p) { if (p.mat && p.nome) nomes[p.mat] = p.nome; });
-  return { ok: true, listas: cfg, pessoas: pessoas.map(function (p) { return { mat: p.mat, nome: p.nome, ativo: p.ativo }; }),
+  return { ok: true, listas: cfg, pessoas: pessoas.map(function (p) { return { mat: p.mat, nome: p.nome, ativo: p.ativo, cargo: p.cargo || '' }; }),
     aviso: aviso, usuario: { matricula: s.matricula, nome: s.nome || nomes[s.matricula] || '' }, classificacao: mapaClassificacao(), hoje: hoje(), semFeedback: semFeedbackLista(), diasSemFeedback: DIAS_SEM_FEEDBACK, diasFerias: DIAS_FERIAS };
 }
 
@@ -1792,7 +1794,8 @@ function suspensaoEditar(d, s) {
 /* ---------- Controle de coletores (abas COLETORES e COLETORES_HIST) ---------- */
 
 const ABA_COLETORES = 'COLETORES', ABA_COLETORES_HIST = 'COLETORES_HIST';
-const CAB_COLETOR = ['ID Coletor', 'Nome Coletor', 'Login Coletor', 'Winthor Usuario', 'Matricula', 'Colaborador', 'Setor', 'Ultimo Inventario', 'Observacoes', 'Termo', 'Data Termo', 'Status', 'Data Atribuicao', 'Senha Coletor', 'Senha Winthor'];
+const CAB_COLETOR = ['ID Coletor', 'Nome Coletor', 'Login Coletor', 'Winthor Usuario', 'Matricula', 'Colaborador', 'Setor', 'Ultimo Inventario', 'Observacoes', 'Termo', 'Data Termo', 'Status', 'Data Atribuicao', 'Senha Coletor', 'Senha Winthor', 'Senha Remote Desktop'];
+const CAB_COLETOR_HIST = ['Data', 'ID Coletor', 'Setor', 'Matricula', 'Status', 'Usuario', 'Colaborador', 'Evento', 'Detalhe'];
 function colunasColetor() {
   abaComCabecalho(ABA_COLETORES, CAB_COLETOR);
   const info = infoAba(ABA_COLETORES);
@@ -1801,70 +1804,199 @@ function colunasColetor() {
     winthor: garantirCol(info, ['WINTHOR USUARIO', 'WINTHOR'], 'Winthor Usuario'), mat: garantirCol(info, ['MATRICULA'], 'Matricula'), colab: garantirCol(info, ['COLABORADOR'], 'Colaborador'),
     setor: garantirCol(info, ['SETOR'], 'Setor'), inv: garantirCol(info, ['ULTIMO INVENTARIO'], 'Ultimo Inventario'), obs: garantirCol(info, ['OBSERVACOES'], 'Observacoes'),
     termo: garantirCol(info, ['TERMO'], 'Termo'), dtTermo: garantirCol(info, ['DATA TERMO'], 'Data Termo'), status: garantirCol(info, ['STATUS'], 'Status'), dtAtrib: garantirCol(info, ['DATA ATRIBUICAO'], 'Data Atribuicao'),
-    senhaCol: garantirCol(info, ['SENHA COLETOR'], 'Senha Coletor'), senhaWin: garantirCol(info, ['SENHA WINTHOR'], 'Senha Winthor') } };
+    senhaCol: garantirCol(info, ['SENHA COLETOR'], 'Senha Coletor'), senhaWin: garantirCol(info, ['SENHA WINTHOR'], 'Senha Winthor'),
+    senhaRdp: garantirCol(info, ['SENHA REMOTE DESKTOP', 'SENHA RDP', 'REMOTE DESKTOP'], 'Senha Remote Desktop') } };
 }
-function coletorListar() {
-  const X = colunasColetor(), info = X.info, c = X.c, ult = info.sh.getLastRow(), itens = [];
+function colunasColetorHist() {
+  abaComCabecalho(ABA_COLETORES_HIST, CAB_COLETOR_HIST);
+  const info = infoAba(ABA_COLETORES_HIST);
+  return { info: info, c: {
+    d: garantirCol(info, ['DATA'], 'Data'), id: garantirCol(info, ['ID COLETOR', 'ID'], 'ID Coletor'), setor: garantirCol(info, ['SETOR'], 'Setor'), mat: garantirCol(info, ['MATRICULA'], 'Matricula'),
+    status: garantirCol(info, ['STATUS'], 'Status'), user: garantirCol(info, ['USUARIO'], 'Usuario'), colab: garantirCol(info, ['COLABORADOR'], 'Colaborador'),
+    evento: garantirCol(info, ['EVENTO'], 'Evento'), detalhe: garantirCol(info, ['DETALHE'], 'Detalhe') } };
+}
+
+/** Grava uma linha inteira do COLETORES. Colunas de texto ficam como texto (senhas e IDs não perdem zeros à esquerda). */
+function coletorGravarLinha(info, c, n, l) {
+  [c.id, c.nome, c.login, c.winthor, c.mat, c.senhaCol, c.senhaWin, c.senhaRdp].forEach(function (col) { info.sh.getRange(n, col + 1).setNumberFormat('@'); });
+  info.sh.getRange(n, 1, 1, info.ult).setValues([l]);
+  formatarDatas(info.sh, c.inv, n, 1); formatarDatas(info.sh, c.dtTermo, n, 1); formatarDatas(info.sh, c.dtAtrib, n, 1);
+}
+/** Lê uma linha do COLETORES e confere se ainda é o mesmo coletor que a tela mostrava. */
+function coletorLerLinha(info, c, linha, idOriginal) {
+  if (linha < 2 || linha > info.sh.getLastRow()) throw new Error('Registro não encontrado. Recarregue a lista.');
+  const l = info.sh.getRange(linha, 1, 1, info.ult).getValues()[0];
+  if (normalizar(texto(l[c.id])) !== normalizar(texto(idOriginal))) throw new Error('A planilha mudou desde que a lista foi carregada. Recarregue e tente de novo.');
+  return l;
+}
+
+/**
+ * Procura uma senha de Remote Desktop escrita nas Observações. Devolve { senha, resto } ou null.
+ * Só aceita o que tem cara de senha (tem número ou símbolo): "senha: Col15@26", "RDP 1234", "remote desktop - abc123" ou a célula inteira ser só a senha.
+ * O que sobrar do texto continua nas Observações.
+ */
+function coletorSenhaDasObs(obs) {
+  const t = texto(obs); if (!t) return null;
+  const pareceSenha = function (x) { return x.length >= 3 && x.length <= 40 && /[0-9]|[^A-Za-zÀ-ÿ]/.test(x); };
+  const limpa = function (x) { return x.replace(/[.,;]+$/, ''); };
+  const rot = /(?:senha(?:\s+(?:do|de|da|para|no|na|pro|pra))?(?:\s+(?:remote\s*desktop|remoto|remote|rdp|rd|ts|terminal|acesso))?|remote\s*desktop|\brdp\b|\brd\b)\s*[:=\-–]?\s*([^\s;,|]+)/i;
+  const m = t.match(rot);
+  if (m) {
+    const senha = limpa(m[1]);
+    if (pareceSenha(senha)) {
+      const resto = t.replace(m[0], ' ').replace(/\s{2,}/g, ' ').replace(/^[\s;,|:\-–]+|[\s;,|:\-–]+$/g, '');
+      return { senha: senha, resto: resto };
+    }
+  }
+  if (!/\s/.test(t) && pareceSenha(limpa(t))) return { senha: limpa(t), resto: '' };
+  return null;
+}
+
+function coletorListar(s) {
+  const X = colunasColetor(), info = X.info, c = X.c, ult = info.sh.getLastRow(), itens = [], mig = { linhasCaixa: 0, senhas: [] };
   if (ult >= 2) {
-    const vals = info.sh.getRange(2, 1, ult - 1, info.ult).getValues();
+    const vals = info.sh.getRange(2, 1, ult - 1, info.ult).getValues(), sujo = {};
     // migração única: "login | senha" na mesma célula passa para duas colunas
     const parte = function (v) { const t = texto(v), k = t.indexOf('|'); return k < 0 ? null : [t.slice(0, k).trim(), t.slice(k + 1).trim()]; };
-    let mudou = false;
     vals.forEach(function (l) {
-      const a = parte(l[c.login]); if (a && !texto(l[c.senhaCol])) { l[c.login] = a[0]; l[c.senhaCol] = a[1]; mudou = true; }
-      const b = parte(l[c.winthor]); if (b && !texto(l[c.senhaWin])) { l[c.winthor] = b[0]; l[c.senhaWin] = b[1]; mudou = true; }
+      const a = parte(l[c.login]); if (a && !texto(l[c.senhaCol])) { l[c.login] = a[0]; l[c.senhaCol] = a[1]; sujo[c.login] = sujo[c.senhaCol] = true; }
+      const b = parte(l[c.winthor]); if (b && !texto(l[c.senhaWin])) { l[c.winthor] = b[0]; l[c.senhaWin] = b[1]; sujo[c.winthor] = sujo[c.senhaWin] = true; }
+      // padrão: ID, nome e login do coletor sempre em CAIXA ALTA
+      let mudou = false;
+      [c.id, c.nome, c.login].forEach(function (col) { const v = texto(l[col]), u = v.toUpperCase(); if (v && v !== u) { l[col] = u; sujo[col] = true; mudou = true; } });
+      if (mudou) mig.linhasCaixa++;
+      // senhas que foram escritas em Observações passam para "Senha Remote Desktop"
+      if (texto(l[c.id]) && !texto(l[c.senhaRdp])) {
+        const x = coletorSenhaDasObs(l[c.obs]);
+        if (x) { mig.senhas.push({ id: texto(l[c.id]), senha: x.senha, obs: texto(l[c.obs]) }); l[c.senhaRdp] = x.senha; l[c.obs] = x.resto; sujo[c.senhaRdp] = sujo[c.obs] = true; }
+      }
     });
-    if (mudou) [c.login, c.winthor, c.senhaCol, c.senhaWin].forEach(function (col) {
+    Object.keys(sujo).forEach(function (k) {
+      const col = Number(k);
       info.sh.getRange(2, col + 1, vals.length, 1).setNumberFormat('@').setValues(vals.map(function (l) { return [l[col]]; }));
     });
+    if (s && mig.linhasCaixa) registrarLog(s, 'Coletor (CAIXA ALTA)', mig.linhasCaixa + ' coletor(es) padronizado(s) em caixa alta (ID, nome, login)');
+    if (s) mig.senhas.forEach(function (x) { registrarLog(s, 'Coletor (senha movida das Observações)', x.id + ' · Obs original: ' + x.obs); });
     vals.forEach(function (l, i) {
-    const id = texto(l[c.id]); if (!id) return;
-    itens.push({ linha: i + 2, id: id, nome: texto(l[c.nome]), login: texto(l[c.login]), senhaCol: texto(l[c.senhaCol]), winthor: texto(l[c.winthor]), senhaWin: texto(l[c.senhaWin]), mat: soDigitos(l[c.mat]), colab: texto(l[c.colab]),
-      setor: texto(l[c.setor]), inv: chaveData(l[c.inv]), obs: texto(l[c.obs]), termo: texto(l[c.termo]), dtTermo: chaveData(l[c.dtTermo]), status: texto(l[c.status]) || 'Ativo', dtAtrib: chaveData(l[c.dtAtrib]) });
+      const id = texto(l[c.id]); if (!id) return;
+      itens.push({ linha: i + 2, id: id, nome: texto(l[c.nome]), login: texto(l[c.login]), senhaCol: texto(l[c.senhaCol]), winthor: texto(l[c.winthor]), senhaWin: texto(l[c.senhaWin]), senhaRdp: texto(l[c.senhaRdp]),
+        mat: soDigitos(l[c.mat]), colab: texto(l[c.colab]), setor: texto(l[c.setor]), inv: chaveData(l[c.inv]), obs: texto(l[c.obs]), termo: texto(l[c.termo]), dtTermo: chaveData(l[c.dtTermo]),
+        status: texto(l[c.status]) || 'Ativo', dtAtrib: chaveData(l[c.dtAtrib]) });
     });
   }
-  abaComCabecalho(ABA_COLETORES_HIST, ['Data', 'ID Coletor', 'Setor', 'Matricula', 'Status', 'Usuario']);
-  const hs = dadosSS().getSheetByName(ABA_COLETORES_HIST), hist = [];
-  if (hs.getLastRow() >= 2) hs.getRange(2, 1, hs.getLastRow() - 1, 6).getValues().forEach(function (l) {
-    const d = chaveData(l[0]), id = texto(l[1]); if (d && id) hist.push({ d: d, id: id, setor: texto(l[2]), mat: soDigitos(l[3]), status: texto(l[4]) || 'Ativo' });
-  });
-  return { ok: true, itens: itens, hist: hist, hoje: hoje() };
+  const H = colunasColetorHist(), hs = H.info.sh, hist = [];
+  if (hs.getLastRow() >= 2) {
+    const hv = hs.getRange(2, 1, hs.getLastRow() - 1, H.info.ult).getValues();
+    let hm = false;
+    hv.forEach(function (l) {
+      const v = texto(l[H.c.id]), u = v.toUpperCase(); if (v && v !== u) { l[H.c.id] = u; hm = true; }
+      const d = chaveData(l[H.c.d]), id = texto(l[H.c.id]);
+      if (d && id) hist.push({ d: d, id: id, setor: texto(l[H.c.setor]), mat: soDigitos(l[H.c.mat]), status: texto(l[H.c.status]) || 'Ativo', user: texto(l[H.c.user]), colab: texto(l[H.c.colab]), evento: texto(l[H.c.evento]), detalhe: texto(l[H.c.detalhe]) });
+    });
+    if (hm) hs.getRange(2, H.c.id + 1, hv.length, 1).setNumberFormat('@').setValues(hv.map(function (l) { return [l[H.c.id]]; }));
+  }
+  return { ok: true, itens: itens, hist: hist, hoje: hoje(), migracao: mig };
 }
-function coletorHist(s, id, setor, mat, status) {
-  abaComCabecalho(ABA_COLETORES_HIST, ['Data', 'ID Coletor', 'Setor', 'Matricula', 'Status', 'Usuario']);
-  const sh = dadosSS().getSheetByName(ABA_COLETORES_HIST), n = Math.max(sh.getLastRow(), 1) + 1;
-  garantirTamanho(sh, n, 6);
-  sh.getRange(n, 1, 1, 6).setValues([[isoParaData(hoje()), id, setor, mat, status, s.nome || s.matricula]]);
-  formatarDatas(sh, 0, n, 1);
+/** Uma linha no histórico do coletor (quem usou, setor, status, o que aconteceu). */
+function coletorHist(s, id, setor, mat, status, colab, evento, detalhe, dataIso) {
+  const H = colunasColetorHist(), sh = H.info.sh, c = H.c, n = Math.max(sh.getLastRow(), 1) + 1;
+  garantirTamanho(sh, n, H.info.ult);
+  const l = new Array(H.info.ult).fill('');
+  l[c.d] = isoParaData(dataIso || hoje()); l[c.id] = id; l[c.setor] = setor; l[c.mat] = mat; l[c.status] = status; l[c.user] = s.nome || s.matricula;
+  l[c.colab] = colab || ''; l[c.evento] = evento || ''; l[c.detalhe] = detalhe || '';
+  [c.id, c.mat, c.colab, c.detalhe].forEach(function (col) { sh.getRange(n, col + 1).setNumberFormat('@'); });
+  sh.getRange(n, 1, 1, H.info.ult).setValues([l]);
+  formatarDatas(sh, c.d, n, 1);
 }
-/** Cria (sem linha) ou atualiza (com linha) um coletor. O ID não pode repetir. */
+/** O ID do coletor mudou: o histórico acompanha o ID novo. */
+function coletorHistRenomear(idAntigo, idNovo) {
+  const H = colunasColetorHist(), sh = H.info.sh, ult = sh.getLastRow(); if (ult < 2) return;
+  const v = sh.getRange(2, H.c.id + 1, ult - 1, 1).getValues(); let mudou = false;
+  v.forEach(function (l) { if (normalizar(texto(l[0])) === normalizar(idAntigo)) { l[0] = idNovo; mudou = true; } });
+  if (mudou) sh.getRange(2, H.c.id + 1, v.length, 1).setNumberFormat('@').setValues(v);
+}
+/** Cria (sem linha) ou atualiza (com linha) um coletor. O ID não pode repetir. ID, nome e login do coletor são gravados em CAIXA ALTA. */
 function coletorSalvar(d, s) {
-  const X = colunasColetor(), info = X.info, c = X.c, id = texto(d.id), linha = Number(d.linha) || 0;
+  const X = colunasColetor(), info = X.info, c = X.c, id = texto(d.id).toUpperCase(), linha = Number(d.linha) || 0;
   if (!id) throw new Error('Informe o ID do coletor.');
   const mat = soDigitos(d.mat), status = texto(d.status) || 'Ativo', setor = texto(d.setor);
-  if (!setor) throw new Error('Escolha o setor.');
+  if (mat && !setor) throw new Error('Escolha o setor.');
   const ult = info.sh.getLastRow(), ids = ult >= 2 ? info.sh.getRange(2, c.id + 1, ult - 1, 1).getValues() : [];
   for (let i = 0; i < ids.length; i++) if (normalizar(texto(ids[i][0])) === normalizar(id) && i + 2 !== linha) throw new Error('Já existe um coletor com o ID ' + id + '.');
   const colab = mat ? (nomePorMatricula(mat) || texto(d.colab)) : '';
   if (mat && !colab) throw new Error('Matrícula não encontrada. Confira o número.');
   let l, antes = null;
   if (linha) {
-    if (linha < 2 || linha > ult) throw new Error('Registro não encontrado. Recarregue a lista.');
-    l = info.sh.getRange(linha, 1, 1, info.ult).getValues()[0];
-    if (normalizar(texto(l[c.id])) !== normalizar(texto(d.idOriginal))) throw new Error('A planilha mudou desde que a lista foi carregada. Recarregue e tente de novo.');
-    antes = { setor: texto(l[c.setor]), mat: soDigitos(l[c.mat]), status: texto(l[c.status]) || 'Ativo' };
+    l = coletorLerLinha(info, c, linha, d.idOriginal);
+    antes = { id: texto(l[c.id]), setor: texto(l[c.setor]), mat: soDigitos(l[c.mat]), colab: texto(l[c.colab]), status: texto(l[c.status]) || 'Ativo', inv: chaveData(l[c.inv]) };
   } else l = new Array(info.ult).fill('');
-  l[c.id] = id; l[c.nome] = texto(d.nome); l[c.login] = texto(d.login); l[c.senhaCol] = texto(d.senhaCol); l[c.winthor] = texto(d.winthor); l[c.senhaWin] = texto(d.senhaWin); l[c.mat] = mat; l[c.colab] = colab;
+  l[c.id] = id; l[c.nome] = texto(d.nome).toUpperCase(); l[c.login] = texto(d.login).toUpperCase(); l[c.senhaCol] = texto(d.senhaCol); l[c.winthor] = texto(d.winthor); l[c.senhaWin] = texto(d.senhaWin);
+  l[c.senhaRdp] = texto(d.senhaRdp); l[c.mat] = mat; l[c.colab] = colab;
   l[c.setor] = setor; l[c.inv] = d.inv ? isoParaData(d.inv) : ''; l[c.obs] = texto(d.obs); l[c.status] = status;
   if (!antes || antes.mat !== mat) l[c.dtAtrib] = mat ? isoParaData(d.dtAtrib || hoje()) : '';
   let n = linha;
   if (!linha) { n = Math.max(ult, 1) + 1; garantirTamanho(info.sh, n, info.ult); }
-  info.sh.getRange(n, 1, 1, info.ult).setValues([l]);
-  formatarDatas(info.sh, c.inv, n, 1); formatarDatas(info.sh, c.dtTermo, n, 1); formatarDatas(info.sh, c.dtAtrib, n, 1);
-  // histórico (alimenta o gráfico mês a mês): só quando setor, atribuição ou status mudam
-  if (!antes || antes.setor !== setor || antes.mat !== mat || antes.status !== status) coletorHist(s, id, setor, mat, status);
+  coletorGravarLinha(info, c, n, l);
+  if (antes && antes.id !== id) coletorHistRenomear(antes.id, id);
+  // histórico do coletor (drilldown): só quando algo relevante muda
+  const ev = [], det = [], invNovo = d.inv || '';
+  if (!antes) { ev.push('Cadastro'); det.push(mat ? 'Cadastrado e atribuído a ' + colab : 'Cadastrado sem usuário'); }
+  else {
+    if (antes.mat !== mat) { ev.push(mat ? 'Atribuição' : 'Liberação'); det.push(mat ? (antes.colab ? antes.colab + ' → ' : '') + colab : 'Liberado de ' + (antes.colab || antes.mat)); }
+    if (antes.status !== status) { ev.push('Status'); det.push('Status: ' + antes.status + ' → ' + status); }
+    if (antes.setor !== setor) { ev.push('Setor'); det.push('Setor: ' + (antes.setor || '—') + ' → ' + (setor || '—')); }
+    if (antes.inv !== invNovo) { ev.push('Inventário'); det.push(invNovo ? 'Inventário em ' + invNovo.split('-').reverse().join('/') : 'Data de inventário removida'); }
+  }
+  if (ev.length) coletorHist(s, id, setor, mat, status, colab, ev.join(' + '), det.join(' · '), null);
   registrarLog(s, linha ? 'Coletor (edição)' : 'Coletor', id + ' · ' + setor + (mat ? ' · ' + mat + ' ' + colab : ''));
   return { ok: true, linha: n, colab: colab };
+}
+/**
+ * Transfere o coletor para outro funcionário. Quem usa muda (matrícula, nome, login/senha Winthor, data de atribuição);
+ * nada do equipamento nem do acesso ao coletor é mexido. O termo assinado era da pessoa anterior: sai da linha,
+ * mas o link fica guardado no histórico do coletor.
+ */
+function coletorTransferir(d, s) {
+  const X = colunasColetor(), info = X.info, c = X.c, linha = Number(d.linha) || 0;
+  const l = coletorLerLinha(info, c, linha, d.idOriginal), id = texto(l[c.id]);
+  const mat = soDigitos(d.mat); if (!mat) throw new Error('Informe a matrícula de quem vai receber o coletor.');
+  const colab = nomePorMatricula(mat); if (!colab) throw new Error('Matrícula não encontrada. Confira o número.');
+  const matAntes = soDigitos(l[c.mat]), colabAntes = texto(l[c.colab]), termoAntes = texto(l[c.termo]);
+  if (matAntes === mat) throw new Error('Este coletor já está com ' + colab + '.');
+  const dataIso = d.data || hoje();
+  l[c.mat] = mat; l[c.colab] = colab; l[c.winthor] = texto(d.winthor); l[c.senhaWin] = texto(d.senhaWin);
+  l[c.dtAtrib] = isoParaData(dataIso); l[c.termo] = ''; l[c.dtTermo] = '';
+  coletorGravarLinha(info, c, linha, l);
+  coletorHist(s, id, texto(l[c.setor]), mat, texto(l[c.status]) || 'Ativo', colab, 'Transferência',
+    'De ' + (colabAntes ? colabAntes + ' (' + matAntes + ')' : 'sem usuário') + ' para ' + colab + ' (' + mat + ')' + (termoAntes ? ' · termo anterior arquivado: ' + termoAntes : ''), dataIso);
+  registrarLog(s, 'Coletor (transferência)', id + ' · ' + (matAntes || 'sem usuário') + ' → ' + mat + ' ' + colab);
+  return { ok: true, colab: colab, termoArquivado: !!termoAntes };
+}
+/**
+ * Troca dois coletores entre duas pessoas: cada coletor passa a ser de quem usava o outro.
+ * Só "quem usa" é trocado (matrícula, nome, login/senha Winthor, data); equipamento e acesso ao coletor ficam como estão.
+ * Os termos assinados eram do par anterior: saem das linhas e ficam arquivados no histórico de cada coletor.
+ */
+function coletorTrocar(d, s) {
+  const X = colunasColetor(), info = X.info, c = X.c, la = Number(d.linhaA) || 0, lb = Number(d.linhaB) || 0;
+  if (!la || !lb || la === lb) throw new Error('Escolha dois coletores diferentes.');
+  const A = coletorLerLinha(info, c, la, d.idA), B = coletorLerLinha(info, c, lb, d.idB);
+  const matA = soDigitos(A[c.mat]), matB = soDigitos(B[c.mat]);
+  if (d.matB && soDigitos(d.matB) !== matB) throw new Error('O coletor escolhido já não está com essa pessoa. Recarregue a lista.');
+  if (!matA && !matB) throw new Error('Nenhum dos dois coletores tem usuário para trocar.');
+  if (matA === matB) throw new Error('Os dois coletores já estão com a mesma pessoa.');
+  const colA = texto(A[c.colab]), colB = texto(B[c.colab]), termoA = texto(A[c.termo]), termoB = texto(B[c.termo]), idA = texto(A[c.id]), idB = texto(B[c.id]);
+  const dataIso = d.data || hoje(), dt = isoParaData(dataIso);
+  [c.mat, c.colab, c.winthor, c.senhaWin].forEach(function (k) { const t = A[k]; A[k] = B[k]; B[k] = t; });
+  A[c.dtAtrib] = soDigitos(A[c.mat]) ? dt : ''; B[c.dtAtrib] = soDigitos(B[c.mat]) ? dt : '';
+  A[c.termo] = A[c.dtTermo] = B[c.termo] = B[c.dtTermo] = '';
+  coletorGravarLinha(info, c, la, A); coletorGravarLinha(info, c, lb, B);
+  coletorHist(s, idA, texto(A[c.setor]), soDigitos(A[c.mat]), texto(A[c.status]) || 'Ativo', texto(A[c.colab]), 'Troca',
+    'Troca com o coletor ' + idB + ': ' + (colA || 'sem usuário') + ' → ' + (colB || 'sem usuário') + (termoA ? ' · termo anterior arquivado: ' + termoA : ''), dataIso);
+  coletorHist(s, idB, texto(B[c.setor]), soDigitos(B[c.mat]), texto(B[c.status]) || 'Ativo', texto(B[c.colab]), 'Troca',
+    'Troca com o coletor ' + idA + ': ' + (colB || 'sem usuário') + ' → ' + (colA || 'sem usuário') + (termoB ? ' · termo anterior arquivado: ' + termoB : ''), dataIso);
+  registrarLog(s, 'Coletor (troca)', idA + ' (' + (colA || 'sem usuário') + ') ⇄ ' + idB + ' (' + (colB || 'sem usuário') + ')');
+  return { ok: true, termosArquivados: (termoA ? 1 : 0) + (termoB ? 1 : 0) };
 }
 /** Anexa o termo de compromisso assinado (foto/PDF) a um coletor. */
 function coletorTermo(d, s) {

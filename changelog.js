@@ -4,9 +4,20 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.43.0";
+const APP_VERSAO = "2.44.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.44.0", data:"2026-12-18", titulo:"Controle de Coletores: transferência, troca, histórico, foto e exportação", itens:[
+    "Nova tabela sem rolagem lateral: todas as colunas cabem na tela. Novas colunas: Senha Remote Desktop, foto do funcionário (em Atribuído a) e Cargo (automático).",
+    "Cards novos: Coletores não atribuídos, Inventário vencido com o último dia inventariado e quantos dias se passaram, e Próximo inventário (sempre às sextas-feiras). O gráfico mensal por setor foi removido.",
+    "Novo coletor pode ser cadastrado sem usuário (o sistema pergunta se está em manutenção). Se o ID já existir, o botão leva direto para editar o coletor existente.",
+    "Senha Remote Desktop sugerida automaticamente com os 4 últimos dígitos da matrícula. ID, Coletor e Login do coletor ficam sempre em CAIXA ALTA (ao digitar e ao salvar); os dados existentes foram padronizados.",
+    "Senhas que estavam em Observações foram movidas para Senha Remote Desktop (só quando claramente uma senha; o texto original fica no log).",
+    "Novas ações Transferir coletor e Trocar coletor (só muda quem usa; equipamento e acesso ao coletor não mudam; o termo anterior fica no histórico).",
+    "Clique no ID ou no nome do coletor para ver o histórico dele abaixo da tabela. Passe o mouse no olho do termo para pré-visualizar.",
+    "Botões ⬇ PNG e ⬇ PDF A4 baixam a página inteira em 1 folha.",
+    "Requer reimplantar o Apps Script (apps_script_nucleo.gs)."
+  ] },
   { v:"2.43.0", data:"2026-12-09", titulo:"Painel TV: nova coluna Dif. qual. e nova ordem das colunas", itens:[
     "Nova coluna Dif. qual.: mostra se a qualidade do mês atual subiu (▲ verde) ou caiu (▼ vermelho) em relação ao mês anterior, em pontos percentuais (pp). Quem não tem um dos meses mostra “—”.",
     "Nova ordem do ranking: Média 3 meses, Qual. 3 meses, Qual. mês ant., Qual. mês atual, Dif. qual., pontos do mês anterior, pontos do mês atual (nomes dos meses automáticos), Projeção, Ritmo, % Semana e % Mês. As colunas de qualidade só aparecem com “Mostrar qualidade” ligado."
