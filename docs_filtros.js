@@ -167,7 +167,10 @@ const DOC_FILTROS = {
       ["Setor","lista","inline","col-fs (Todos os setores)"],
       ["Status","lista","inline","col-fst (Todos os status)"],
       ["Termo","lista","inline","col-ft (todos / com / sem termo)"],
-      ["Inventário","lista","inline","col-fi (todos / vencido)"]
+      ["Inventário","lista","inline","col-fi (todos / vencido)"],
+      ["Em manutenção?","botões Sim/Não","modal","cx-manut (acompanha o status)"],
+      ["Coletor (transferir/trocar)","busca","modal","tr-col / tk-col"],
+      ["Funcionário (transferir/trocar)","busca","modal","tr-mat / tk-mat"]
     ]},
     { id:"ldevolucao", menu:"indicadores", nome:"Devolução de Mercadorias", filtros:[
       ["Código do produto","busca","inline","dv-cod"],
