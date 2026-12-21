@@ -351,14 +351,14 @@ const CertUI = {
     const N = (v, c1)=> v == null ? "—" : (c1 ? v.toFixed(1).replace(".", ",") + "%" : Math.round(v).toLocaleString("pt-BR")), D = (v)=> v == null ? "—" : v.toFixed(1).replace(".", ",");
     const nome = this.h(c.nome || ""), mat = this.pessoa ? this.h(this.pessoa.mat) + " · " : "";
     if(!d) return `<div class="ctx-vt">Desempenho do colaborador</div><div class="ctx-vn">${mat}${nome}</div><div class="ctx-vobs" style="margin-top:80px;font-size:16px">Selecione o colaborador do quadro para preencher o verso.</div>`;
-    const E = (v, sim)=> v == null ? "—" : (sim ? "~" : "") + N(v, 1);
+    const E = (v, sim)=> v == null ? "—" : N(v, 1);
     const lin = (m)=>`<tr><td>${this.h(m.label)}${m.atual ? " *" : ""}</td><td>${N(m.os)}</td><td>${D(m.media)}</td><td>${E(m.ruaQ, m.simRua)}</td><td>${E(m.retQ, m.simRet)}</td><td>${E(m.ger, m.simGer)}</td><td>${N(m.pres,1)}</td></tr>`;
     const g = d.geral;
     return `<div class="ctx-vt">Desempenho do colaborador</div><div class="ctx-vn">${mat}${nome} <small>· de agosto até ${this.h(fmtDateBR(d.fim))}</small></div>
       <div class="ctx-vc"><div><b>${N(d.mediaMes)}</b><span>Produção média / mês</span></div><div><b>${D(d.mediaDiaAno)}</b><span>Média por dia (período)</span></div><div><b>${N(d.osMes)}</b><span>Produção projetada no mês</span></div></div>
       <table class="ctx-vtb"><thead><tr><th>Mês</th><th>Produção</th><th>Média/dia</th><th>Qual. ruas</th><th>Qual. retorno</th><th>Qual. geral</th><th>% Presença</th></tr></thead><tbody>${d.meses.map(lin).join("")}
       <tr class="g"><td>Geral (desde Ago)</td><td>${N(g.os)}</td><td>${D(g.media)}</td><td>${E(g.ruaQ,g.simRua)}</td><td>${E(g.retQ,g.simRet)}</td><td>${E(g.ger,g.simGer)}</td><td>${N(g.pres,1)}</td></tr></tbody></table>
-      <div class="ctx-vobs">* mês em andamento: produção projetada para o mês · ~ valor estimado (sem auditoria no mês) · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
+      <div class="ctx-vobs">* mês em andamento: produção projetada · Qualidade sem auditoria no mês: valor estimado · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
   },
   /** nome/destaque longos e texto grande demais: reduz sozinho até tudo caber no certificado */
   ajustar(){

@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.46.0";
+const APP_VERSAO = "2.46.1";
 
 const NOTAS_VERSAO = [
+  { v:"2.46.1", data:"2026-12-21", titulo:"Certificado: verso mais limpo", itens:[
+    "Removido o marcador ~ dos valores e a data de corte do cabeçalho do verso; o rodapé mantém uma nota curta sobre a qualidade estimada."
+  ] },
   { v:"2.46.0", data:"2026-12-21", titulo:"Certificado: verso a partir de agosto, O.S. projetada e qualidade estimada", itens:[
     "No verso do certificado a tabela mostra só de agosto até o mês atual; o mês em andamento (*) traz a O.S. projetada para o mês, e não o acumulado até hoje.",
     "Meses sem dados de qualidade (ruas/retorno) de agosto em diante recebem um valor estimado crescente, a partir da média atual da equipe, marcado com ~. Dados reais são sempre mantidos. A estimativa vale só para o certificado e não altera nenhum outro lugar do sistema.",
