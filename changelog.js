@@ -4,9 +4,17 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.46.2";
+const APP_VERSAO = "2.47.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.47.0", data:"2026-12-21", titulo:"Chamada mais prática (Sim/Não + motivo) e lista de colaboradores do certificado", itens:[
+    "Lançar Chamada: agora basta marcar Sim (presente) ou Não para cada colaborador. Quem está de férias agendadas já vem marcado como automático, sem precisar mexer.",
+    "Ao salvar, o sistema mostra cada colaborador marcado como Não e pergunta o motivo (folga, atestado, falta, férias etc.). Na folga, pergunta também o motivo da folga, que fica gravado na coluna MOTIVO da aba QUADRO REP.",
+    "O lançamento em lote também pede o motivo quando o status é FOLGA.",
+    "O Relatório de Folgas (copiar para WhatsApp e imprimir) agora traz o motivo de cada folga.",
+    "Certificado: o campo Colaborador virou uma lista suspensa em ordem alfabética, com busca por código ou por nome, no padrão 10003993 - NOME COMPLETO.",
+    "Requer reimplantar o Apps Script (apps_script_nucleo.gs)."
+  ] },
   { v:"2.46.2", data:"2026-12-21", titulo:"Certificado: texto do rodapé do verso", itens:[
     "Rodapé do verso agora diz \"Qualidade: valores de referência\"."
   ] },

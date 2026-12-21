@@ -417,9 +417,8 @@ const CertUI = {
     const c = this.cfg, C = (t,p,r,o)=> this.ctl(t,p,r,o), pad = c.layout === "padrao";
     const modelos = CERT_MODELOS[this.grupo_].modelos, ops = {}; modelos.forEach(m=> ops[m.id] = m.nome);
     const grupos = {}; Object.keys(CERT_MODELOS).forEach(k=> grupos[k] = CERT_MODELOS[k].nome);
-    const dl = (this.pessoas||[]).filter(p=>p.ativo).map(p=>`<option value="${this.h(p.mat + " — " + p.nome)}"></option>`).join("");
     const p = this.pessoa;
-    const g1 = `<label class="ct-f"><span>Colaborador do quadro (digite matrícula ou nome)</span><input type="text" id="ct-pessoa" list="ct-dl" autocomplete="off" placeholder="Selecione..." value="${p ? this.h(p.mat + " — " + p.nome) : ""}"><datalist id="ct-dl">${dl}</datalist></label>
+    const g1 = `<label class="ct-f"><span>Colaborador do quadro (digite o código ou o nome)</span><div class="ct-combo"><input type="text" id="ct-pessoa" autocomplete="off" role="combobox" aria-expanded="false" placeholder="Ex.: 10003993 - NOME DO COLABORADOR" value="${p ? this.h(this.rotuloPessoa(p)) : ""}"><div class="ct-cb-lista" id="ct-cb-lista" role="listbox" hidden></div></div></label>
       <div class="small-muted" id="ct-cargo">${p ? `Cargo: <strong>${this.h(p.cargo || "não informado")}</strong> · modelos de <strong>${this.h(CERT_MODELOS[this.grupo_].nome)}</strong>` : "Ao escolher a pessoa, o modelo da função dela é selecionado."}</div>
       <label class="ct-f"><span>Grupo de modelos</span><select id="ct-grupo">${Object.keys(grupos).map(k=>`<option value="${k}"${k === this.grupo_ ? " selected" : ""}>${this.h(grupos[k])}</option>`).join("")}</select></label>
       <label class="ct-f"><span>Modelo de texto</span><select id="ct-modelo">${modelos.map(m=>`<option value="${m.id}"${m.id === this.modeloId ? " selected" : ""}>${this.h(m.nome)}</option>`).join("")}</select></label>
@@ -482,12 +481,11 @@ const CertUI = {
     if(q("ct-lay-aplicar")) q("ct-lay-aplicar").addEventListener("click", ()=>{ const id = q("ct-lay-lista").value; if(!id) return this.aviso("Escolha um layout salvo.", "erro"); if(this.aplicarLayout(id)){ this.desenharEditor(); this.pintar(); this.aviso("Layout aplicado.", "ok"); } });
     if(q("ct-lay-excluir")) q("ct-lay-excluir").addEventListener("click", ()=>{ const id = q("ct-lay-lista").value; if(!id) return; this.gravarLayouts(this.layoutsSalvos().filter(x=> x.id !== id)); this.desenharEditor(); this.aviso("Layout excluído.", "ok"); });
     const pe = document.getElementById("ct-pessoa");
-    pe.addEventListener("change", ()=>{
-      const mat = String(pe.value).split("—")[0].trim().replace(/\D/g,"");
-      const p = (this.pessoas||[]).find(x=> String(x.mat).replace(/\D/g,"") === mat) || (this.pessoas||[]).find(x=> (x.mat + " — " + x.nome) === pe.value);
-      if(!p) return; this.pessoa = p; this.grupo_ = this.grupoDoCargo(p.cargo); this.modeloId = CERT_MODELOS[this.grupo_].modelos[0].id;
+    const escolher = (p)=>{
+      if(!p) return; pe.value = this.rotuloPessoa(p); this.pessoa = p; this.grupo_ = this.grupoDoCargo(p.cargo); this.modeloId = CERT_MODELOS[this.grupo_].modelos[0].id;
       this.cfg.nome = p.nome; this.aplicarModelo(); this.desenharEditor(); this.pintar();
-    });
+    };
+    this.ligarCombo(pe, document.getElementById("ct-cb-lista"), escolher);
     document.getElementById("ct-grupo").addEventListener("change", e=>{ this.grupo_ = e.target.value; this.modeloId = CERT_MODELOS[this.grupo_].modelos[0].id; this.aplicarModelo(); this.desenharEditor(); this.pintar(); });
     document.getElementById("ct-modelo").addEventListener("change", e=>{ this.modeloId = e.target.value; this.aplicarModelo(); this.desenharEditor(); this.pintar(); });
     const lf = document.getElementById("ct-logofile");
@@ -568,9 +566,37 @@ const CertUI = {
     }catch(e){ this.aviso(this.h(e.message), "erro"); }
     finally{ b.disabled = false; }
   },
+  /** padrão do site: "10003993 - NOME COMPLETO" */
+  rotuloPessoa(p){ return String(p.mat) + " - " + String(p.nome || "").toUpperCase(); },
+  /** lista suspensa própria: ordem alfabética pelo nome, busca por código ou por nome (sem acento, em qualquer parte) */
+  ligarCombo(inp, lista, escolher){
+    const norm = (t)=> String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    let itens = [], ativo = -1;
+    const fechar = ()=>{ lista.hidden = true; inp.setAttribute("aria-expanded", "false"); ativo = -1; };
+    const marcar = ()=>{ lista.querySelectorAll("button").forEach((b,i)=>{ b.classList.toggle("on", i === ativo); if(i === ativo) b.scrollIntoView({ block:"nearest" }); }); };
+    const abrir = ()=>{
+      const q = norm(inp.value).trim(), qd = q.replace(/\D/g, "");
+      itens = (this.pessoas||[]).filter(p=>p.ativo && p.mat).slice().sort((a,b)=> String(a.nome).localeCompare(String(b.nome), "pt-BR", { sensitivity:"base" }))
+        .filter(p=> !q || norm(this.rotuloPessoa(p)).includes(q) || (qd && String(p.mat).includes(qd)));
+      lista.innerHTML = itens.length ? itens.slice(0, 200).map((p,i)=>`<button type="button" role="option" data-i="${i}"><b>${this.h(p.mat)}</b> - ${this.h(String(p.nome||"").toUpperCase())}</button>`).join("") : `<div class="ct-cb-vazio">Nenhum colaborador encontrado.</div>`;
+      lista.hidden = false; inp.setAttribute("aria-expanded", "true"); ativo = -1;
+    };
+    const pegar = (i)=>{ const p = itens[i]; if(!p) return; escolher(p); fechar(); };
+    inp.addEventListener("focus", ()=>{ inp.select(); abrir(); });
+    inp.addEventListener("input", abrir);
+    inp.addEventListener("keydown", (e)=>{
+      if(lista.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) abrir();
+      if(e.key === "ArrowDown"){ e.preventDefault(); ativo = Math.min(ativo + 1, Math.min(itens.length, 200) - 1); marcar(); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); ativo = Math.max(ativo - 1, 0); marcar(); }
+      else if(e.key === "Enter"){ if(!lista.hidden){ e.preventDefault(); pegar(ativo >= 0 ? ativo : (itens.length === 1 ? 0 : -1)); } }
+      else if(e.key === "Escape" || e.key === "Tab") fechar();
+    });
+    lista.addEventListener("mousedown", (e)=>{ const b = e.target.closest("button[data-i]"); if(b){ e.preventDefault(); pegar(Number(b.dataset.i)); } });
+    inp.addEventListener("blur", ()=> setTimeout(fechar, 120));
+  },
   async carregarPessoas(){
     const r = await Api.call({ acao:"lanc_quadro_listar" }).catch(()=>null);
-    if(r && r.ok){ this.pessoas = r.pessoas || []; const dl = document.getElementById("ct-dl"); if(dl) dl.innerHTML = this.pessoas.filter(p=>p.ativo).map(p=>`<option value="${this.h(p.mat + " — " + p.nome)}"></option>`).join(""); }
+    if(r && r.ok){ this.pessoas = r.pessoas || []; }
   },
   async carregarHist(){
     const box = document.getElementById("ct-hist"); if(!box) return;
