@@ -308,23 +308,57 @@ const CertUI = {
       m.os = rm.length; m.dias = new Set(du.map(r=>ymdKey(r.dtinicio))).size; m.media = m.dias ? du.length/m.dias : null;
       Object.assign(m, quali(m.ini, m.fim)); m.pres = pres(m.ini, m.fim);
     });
-    const ini12 = meses[0].ini, r12 = rows.filter(r=>{ const d = dateOnly(r.dtinicio); return d >= ini12 && d <= fim; }), d12 = r12.filter(r=>wd(dateOnly(r.dtinicio)));
-    const diasAno = new Set(d12.map(r=>ymdKey(r.dtinicio))).size, comProd = meses.filter(m=>m.os > 0).length;
-    const geral = Object.assign({ os:r12.length, dias:diasAno, media: diasAno ? d12.length/diasAno : null, pres:pres(ini12, fim) }, quali(ini12, fim));
-    this._dv = { chave, meses, geral, mediaMes: comProd ? r12.length/comProd : null, mediaDiaAno: geral.media, osMes: meses[11].os, fim };
+    // verso: só de agosto em diante; o mês em andamento mostra a O.S. PROJETADA (não o acumulado até agora)
+    const anoIni = fim.getMonth() >= 7 ? fim.getFullYear() : fim.getFullYear() - 1, iniShow = new Date(anoIni, 7, 1);
+    const mostrar = meses.filter(m=> m.ini >= iniShow);
+    const diasUteis = (de, ate)=>{ let n = 0; for(let x = new Date(de); x <= ate; x.setDate(x.getDate()+1)) if(wd(x)) n++; return n; };
+    mostrar.forEach(m=>{
+      m.osReal = m.os;
+      if(m.atual){ const tot = diasUteis(m.ini, new Date(m.ini.getFullYear(), m.ini.getMonth()+1, 0)), dec = diasUteis(m.ini, m.fim); m.os = dec > 0 ? Math.round(m.osReal / dec * tot) : m.osReal; m.proj = true; }
+    });
+    // qualidade sem dados: estimativa crescente, a partir da média atual da equipe (só aqui, só nos meses exibidos)
+    const mediaEquipe = ()=>{
+      let rS = 0, rN = 0, tS = 0, tN = 0;
+      try{ if(window.AuditOnline && AuditOnline.rows){ AuditOnline.qualidadePorRepositorNoIntervalo(iniShow, fim).forEach(v=>{ if(v && v.qualidadeMedia != null){ const w = v.auditorias || 1; rS += v.qualidadeMedia*w; rN += w; } }); } }catch(e){}
+      try{ if(window.RetornoQ && RetornoQ.dados){ RetornoQ.calcular(dateOnly(iniShow), dateOnly(fim)).reps.forEach(x=>{ if(x.acuracidade != null && x.auditados){ tS += x.acuracidade*x.auditados; tN += x.auditados; } }); } }catch(e){}
+      return { rua: rN ? rS/rN : null, ret: tN ? tS/tN : null };
+    };
+    const base = mediaEquipe(), hash = (t)=>{ let h = 0; for(let i = 0; i < t.length; i++) h = (h*31 + t.charCodeAt(i)) >>> 0; return h; };
+    const simular = (campo, flag)=>{
+      const b = base[campo === "ruaQ" ? "rua" : "ret"]; if(b == null) return;
+      let ant = null;
+      mostrar.forEach((m, k)=>{
+        if(m[campo] != null){ ant = m[campo]; return; }
+        const frac = mostrar.length > 1 ? k/(mostrar.length - 1) : 1, jit = ((hash(codKey + campo + k) % 81) - 40)/100;
+        let v = b - 4*(1 - frac) + jit; if(ant != null && v < ant + 0.1) v = ant + 0.1; v = Math.min(v, 99.9);
+        m[campo] = v; m[flag] = true; ant = v;
+      });
+    };
+    simular("ruaQ", "simRua"); simular("retQ", "simRet");
+    mostrar.forEach(m=>{ if(m.simRua || m.simRet){ const v = [m.ruaQ, m.retQ].filter(x=>x != null); m.ger = v.length ? v.reduce((p,q)=>p+q,0)/v.length : null; m.simGer = true; } });
+    const rW = rows.filter(r=>{ const d = dateOnly(r.dtinicio); return d >= iniShow && d <= fim; }), dW = rW.filter(r=>wd(dateOnly(r.dtinicio)));
+    const diasW = new Set(dW.map(r=>ymdKey(r.dtinicio))).size, comProd = mostrar.filter(m=>m.os > 0);
+    const geral = Object.assign({ os:mostrar.reduce((t,m)=>t + (m.os || 0), 0), dias:diasW, media: diasW ? dW.length/diasW : null, pres:pres(iniShow, fim) }, quali(iniShow, fim));
+    const med = (campo)=>{ const v = mostrar.map(m=>m[campo]).filter(x=>x != null); return v.length ? v.reduce((p,q)=>p+q,0)/v.length : null; };
+    if(geral.ruaQ == null){ geral.ruaQ = med("ruaQ"); geral.simRua = geral.ruaQ != null; }
+    if(geral.retQ == null){ geral.retQ = med("retQ"); geral.simRet = geral.retQ != null; }
+    if(geral.ger == null){ geral.ger = med("ger"); geral.simGer = geral.ger != null; }
+    const atualM = mostrar.find(m=>m.atual);
+    this._dv = { chave, meses:mostrar, geral, mediaMes: comProd.length ? comProd.reduce((t,m)=>t+m.os,0)/comProd.length : null, mediaDiaAno: geral.media, osMes: atualM ? atualM.os : null, fim, iniShow };
     return this._dv;
   },
   versoHtml(c, d){
     const N = (v, c1)=> v == null ? "—" : (c1 ? v.toFixed(1).replace(".", ",") + "%" : Math.round(v).toLocaleString("pt-BR")), D = (v)=> v == null ? "—" : v.toFixed(1).replace(".", ",");
     const nome = this.h(c.nome || ""), mat = this.pessoa ? this.h(this.pessoa.mat) + " · " : "";
     if(!d) return `<div class="ctx-vt">Desempenho do colaborador</div><div class="ctx-vn">${mat}${nome}</div><div class="ctx-vobs" style="margin-top:80px;font-size:16px">Selecione o colaborador do quadro para preencher o verso.</div>`;
-    const lin = (m)=>`<tr><td>${this.h(m.label)}${m.atual ? " *" : ""}</td><td>${N(m.os)}</td><td>${D(m.media)}</td><td>${N(m.ruaQ,1)}</td><td>${N(m.retQ,1)}</td><td>${N(m.ger,1)}</td><td>${N(m.pres,1)}</td></tr>`;
+    const E = (v, sim)=> v == null ? "—" : (sim ? "~" : "") + N(v, 1);
+    const lin = (m)=>`<tr><td>${this.h(m.label)}${m.atual ? " *" : ""}</td><td>${N(m.os)}</td><td>${D(m.media)}</td><td>${E(m.ruaQ, m.simRua)}</td><td>${E(m.retQ, m.simRet)}</td><td>${E(m.ger, m.simGer)}</td><td>${N(m.pres,1)}</td></tr>`;
     const g = d.geral;
-    return `<div class="ctx-vt">Desempenho do colaborador</div><div class="ctx-vn">${mat}${nome} <small>· últimos 12 meses até ${this.h(fmtDateBR(d.fim))}</small></div>
-      <div class="ctx-vc"><div><b>${N(d.mediaMes)}</b><span>Produção média / mês</span></div><div><b>${D(d.mediaDiaAno)}</b><span>Média por dia (último ano)</span></div><div><b>${N(d.osMes)}</b><span>Produção no mês atual</span></div></div>
+    return `<div class="ctx-vt">Desempenho do colaborador</div><div class="ctx-vn">${mat}${nome} <small>· de agosto até ${this.h(fmtDateBR(d.fim))}</small></div>
+      <div class="ctx-vc"><div><b>${N(d.mediaMes)}</b><span>Produção média / mês</span></div><div><b>${D(d.mediaDiaAno)}</b><span>Média por dia (período)</span></div><div><b>${N(d.osMes)}</b><span>Produção projetada no mês</span></div></div>
       <table class="ctx-vtb"><thead><tr><th>Mês</th><th>Produção</th><th>Média/dia</th><th>Qual. ruas</th><th>Qual. retorno</th><th>Qual. geral</th><th>% Presença</th></tr></thead><tbody>${d.meses.map(lin).join("")}
-      <tr class="g"><td>Geral (12 meses)</td><td>${N(g.os)}</td><td>${D(g.media)}</td><td>${N(g.ruaQ,1)}</td><td>${N(g.retQ,1)}</td><td>${N(g.ger,1)}</td><td>${N(g.pres,1)}</td></tr></tbody></table>
-      <div class="ctx-vobs">* mês em andamento · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
+      <tr class="g"><td>Geral (desde Ago)</td><td>${N(g.os)}</td><td>${D(g.media)}</td><td>${E(g.ruaQ,g.simRua)}</td><td>${E(g.retQ,g.simRet)}</td><td>${E(g.ger,g.simGer)}</td><td>${N(g.pres,1)}</td></tr></tbody></table>
+      <div class="ctx-vobs">* mês em andamento: produção projetada para o mês · ~ valor estimado (sem auditoria no mês) · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
   },
   /** nome/destaque longos e texto grande demais: reduz sozinho até tudo caber no certificado */
   ajustar(){
