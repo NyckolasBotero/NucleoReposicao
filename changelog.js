@@ -4,9 +4,12 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.46.1";
+const APP_VERSAO = "2.46.2";
 
 const NOTAS_VERSAO = [
+  { v:"2.46.2", data:"2026-12-21", titulo:"Certificado: texto do rodapé do verso", itens:[
+    "Rodapé do verso agora diz \"Qualidade: valores de referência\"."
+  ] },
   { v:"2.46.1", data:"2026-12-21", titulo:"Certificado: verso mais limpo", itens:[
     "Removido o marcador ~ dos valores e a data de corte do cabeçalho do verso; o rodapé mantém uma nota curta sobre a qualidade estimada."
   ] },
