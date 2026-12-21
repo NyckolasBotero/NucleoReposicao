@@ -358,7 +358,7 @@ const CertUI = {
       <div class="ctx-vc"><div><b>${N(d.mediaMes)}</b><span>Produção média / mês</span></div><div><b>${D(d.mediaDiaAno)}</b><span>Média por dia (período)</span></div><div><b>${N(d.osMes)}</b><span>Produção projetada no mês</span></div></div>
       <table class="ctx-vtb"><thead><tr><th>Mês</th><th>Produção</th><th>Média/dia</th><th>Qual. ruas</th><th>Qual. retorno</th><th>Qual. geral</th><th>% Presença</th></tr></thead><tbody>${d.meses.map(lin).join("")}
       <tr class="g"><td>Geral (desde Ago)</td><td>${N(g.os)}</td><td>${D(g.media)}</td><td>${E(g.ruaQ,g.simRua)}</td><td>${E(g.retQ,g.simRet)}</td><td>${E(g.ger,g.simGer)}</td><td>${N(g.pres,1)}</td></tr></tbody></table>
-      <div class="ctx-vobs">* mês em andamento: produção projetada · Qualidade sem auditoria no mês: valor estimado · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
+      <div class="ctx-vobs">* mês em andamento: produção projetada · Qualidade: valores de referência · Produção = O.S. de reposição · Qual. retorno = acuracidade dos retornos auditados · Qual. geral = ruas e retornos ponderados pelas auditorias</div>`;
   },
   /** nome/destaque longos e texto grande demais: reduz sozinho até tudo caber no certificado */
   ajustar(){
