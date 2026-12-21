@@ -115,7 +115,9 @@ const DOC_FILTROS = {
     { id:"chamada", menu:"gestao", nome:"Chamada", filtros:[
       ["Data Inicial","data","filter-group","cham-data-ini"],
       ["Data Final","data","filter-group","cham-data-fim"],
-      ["Atalhos de período","atalho","atalhos","Mês Atual, Mês Anterior, Últimos 3 Meses, Ano Atual, Ano Anterior, Tudo"]
+      ["Atalhos de período","atalho","atalhos","Mês Atual, Mês Anterior, Últimos 3 Meses, Ano Atual, Ano Anterior, Tudo"],
+      ["Período de folgas (dia 21 ao 20)","lista","inline","folgas-ciclo (padrão: último período fechado; não segue o filtro de datas)"],
+      ["Período do Relatório de Folgas","lista","modal","frel-ciclo (texto para WhatsApp / imprimir)"]
     ], obs:"Sem filtro de colaborador/status/Quadro Atual." },
     { id:"auditoria", menu:"gestao", nome:"Auditoria", filtros:[
       ["Atalhos de período","atalho","atalhos","Mês Atual, Mês Anterior, Últimos 3 Meses, Ano Atual, Ano Anterior, Tudo"],

@@ -6363,6 +6363,132 @@ function buildQuadroAtualReportContainer(quadroAtualRows, scounts, maxDate, regi
   return el;
 }
 
+/* ================= Folgas por ciclo (dia 21 a dia 20) ================= */
+const Folgas = {
+  sel: null,           // chave do ciclo escolhido (AAAAMM do mês de início)
+  MES: ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"],
+  /** ciclo (21 → 20) que contém a data */
+  ciclo(d){
+    let y = d.getFullYear(), m = d.getMonth();
+    if(d.getDate() < 21){ m--; if(m < 0){ m = 11; y--; } }
+    return this.deChave(y*100 + m + 1);
+  },
+  deChave(key){
+    const y = Math.floor(key/100), m = (key%100) - 1;
+    return { key, ini:new Date(y, m, 21), fim:new Date(y, m+1, 20, 23, 59, 59),
+             label:`${21} ${this.MES[m]} a 20 ${this.MES[(m+1)%12]}/${m===11 ? y+1 : y}` };
+  },
+  prox(key, n){ let y = Math.floor(key/100), m = (key%100) - 1 + n; y += Math.floor(m/12); m = ((m%12)+12)%12; return y*100 + m + 1; },
+  /** folgas (uma por pessoa e dia) do quadro todo */
+  todas(processed, registry){
+    const seen = new Set(), out = [];
+    (processed.quadro||[]).forEach(r=>{
+      if(r.bucket !== "FOLGA" || !r.data) return;
+      const k = r.codKey + "|" + r.data.getFullYear() + "-" + r.data.getMonth() + "-" + r.data.getDate();
+      if(seen.has(k)) return; seen.add(k);
+      out.push({ codKey:r.codKey, cod:r.codigo || "", nome:(registry.get(r.codKey) || r.nome || ""), data:r.data });
+    });
+    return out;
+  },
+  doCiclo(todas, c){ return todas.filter(f=> f.data >= c.ini && f.data <= c.fim); },
+  /** ciclos do primeiro registro até o ciclo de hoje */
+  ciclos(processed){
+    const ds = (processed.quadro||[]).map(r=>r.data).filter(Boolean);
+    const hoje = this.ciclo(new Date());
+    if(!ds.length) return [hoje];
+    const ini = this.ciclo(new Date(Math.min(...ds.map(d=>d.getTime())))), out = [];
+    for(let k = ini.key; k <= hoje.key; k = this.prox(k, 1)) out.push(this.deChave(k));
+    return out;
+  },
+  /** padrão: o último ciclo já fechado (se não houver, o mais recente) */
+  padrao(cics){
+    const hoje = this.ciclo(new Date()).key, fechados = cics.filter(c=>c.key < hoje);
+    return (fechados.length ? fechados[fechados.length-1] : cics[cics.length-1]).key;
+  },
+  porPessoa(lista){
+    const m = new Map();
+    lista.forEach(f=>{ if(!m.has(f.codKey)) m.set(f.codKey, { codKey:f.codKey, cod:f.cod, nome:f.nome, qtd:0, datas:[] }); const p = m.get(f.codKey); p.qtd++; p.datas.push(f.data); });
+    return Array.from(m.values()).sort((a,b)=> b.qtd - a.qtd || a.nome.localeCompare(b.nome));
+  },
+  /** linhas do relatório: Código, Nome, Data da Folga (por nome e data) */
+  linhas(lista){ return lista.slice().sort((a,b)=> a.nome.localeCompare(b.nome) || a.data - b.data); },
+  texto(c, lista){
+    const L = this.linhas(lista);
+    return [`*Relatório de Folgas*`, `Período ${c.label}`, ``, `Código - Nome - Data da Folga`]
+      .concat(L.map(f=>`${f.cod || "-"} - ${f.nome} - ${fmtDateBR(f.data)}`))
+      .concat([``, `Total: ${L.length} folga(s) · ${new Set(L.map(f=>f.codKey)).size} colaborador(es)`]).join("\n");
+  },
+  htmlBloco(processed, registry){
+    const todas = this.todas(processed, registry), cics = this.ciclos(processed);
+    if(!cics.some(c=>c.key === this.sel)) this.sel = this.padrao(cics);
+    const c = this.deChave(this.sel), lista = this.doCiclo(todas, c), pessoas = this.porPessoa(lista);
+    const ant = this.deChave(this.prox(c.key, -1)), listaAnt = this.doCiclo(todas, ant);
+    const dif = lista.length - listaAnt.length, emAnd = c.key === this.ciclo(new Date()).key;
+    const geral = this.porPessoa(todas).slice(0, 10);
+    const max = pessoas.length ? pessoas[0].qtd : 0;
+    return `<div class="panel-header" style="flex-wrap:wrap;gap:10px;">
+        <h3>Folgas ${emAnd ? '<span class="tag-neutral" style="margin-left:4px;">em andamento</span>' : ''}</h3>
+        <div class="panel-actions">
+          <select id="folgas-ciclo" title="Período de folgas (dia 21 ao dia 20)">${cics.slice().reverse().map(x=>`<option value="${x.key}" ${x.key===c.key?'selected':''}>Período ${x.label}</option>`).join("")}</select>
+          <button class="btn btn-outline btn-sm" id="folgas-rel">🖨 Relatório de Folgas</button>
+        </div>
+      </div>
+      <div class="small-muted" style="margin-bottom:10px;">Os períodos de folga seguem o padrão da empresa: do dia 21 ao dia 20. Não mudam com o filtro de datas acima.</div>
+      <div class="cards-grid cards-2">
+        <div class="card"><div class="card-label">Total de folgas</div><div class="card-value">${lista.length}</div><div class="card-sub">${c.label}</div></div>
+        <div class="card"><div class="card-label">Colaboradores com folga</div><div class="card-value">${pessoas.length}</div><div class="card-sub">média ${pessoas.length ? fmtNum(lista.length/pessoas.length,1) : '0'} por pessoa</div></div>
+        <div class="card ${dif>0?'warn':''}"><div class="card-label">Período anterior</div><div class="card-value">${listaAnt.length}</div><div class="card-sub">${ant.label} · ${dif===0?'igual':(dif>0?'+':'')+dif+' neste período'}</div></div>
+      </div>
+      <div class="grid-3" style="margin-top:14px;">
+        <div class="panel" style="margin-bottom:0;"><div class="panel-header"><h3>Folgas por período</h3></div><div class="chart-wrap" style="height:230px;"><canvas id="chart-folgas-ciclo"></canvas></div></div>
+        <div class="panel" style="margin-bottom:0;"><div class="panel-header"><h3>Quem mais folgou no período</h3></div>
+          <div class="table-wrap" style="max-height:250px;overflow-y:auto;"><table class="data-table"><thead><tr><th>Código</th><th>Funcionário</th><th>Folgas</th></tr></thead><tbody>
+            ${pessoas.map(p=>`<tr class="clickable" onclick="showEmployeeSummary('${p.codKey}')"><td>${escapeHtml(p.cod||'-')}</td><td>${escapeHtml(p.nome)}</td><td class="${p.qtd===max&&max>1?'cell-warn':''}">${p.qtd}</td></tr>`).join("") || '<tr><td colspan="3" class="small-muted">Nenhuma folga neste período.</td></tr>'}</tbody></table></div></div>
+        <div class="panel" style="margin-bottom:0;"><div class="panel-header"><h3>Visão geral — mais folgas (todos os períodos)</h3></div>
+          <div class="table-wrap" style="max-height:250px;overflow-y:auto;"><table class="data-table"><thead><tr><th>Código</th><th>Funcionário</th><th>Total</th></tr></thead><tbody>
+            ${geral.map(p=>`<tr class="clickable" onclick="showEmployeeSummary('${p.codKey}')"><td>${escapeHtml(p.cod||'-')}</td><td>${escapeHtml(p.nome)}</td><td>${p.qtd}</td></tr>`).join("") || '<tr><td colspan="3" class="small-muted">Sem folgas registradas.</td></tr>'}</tbody></table></div></div>
+      </div>`;
+  },
+  desenhar(processed, registry){
+    const box = document.getElementById("folgas-box"); if(!box) return;
+    box.innerHTML = this.htmlBloco(processed, registry);
+    document.getElementById("folgas-ciclo").addEventListener("change", e=>{ this.sel = Number(e.target.value); this.desenhar(processed, registry); });
+    document.getElementById("folgas-rel").addEventListener("click", ()=> this.abrirRelatorio(processed, registry));
+    const todas = this.todas(processed, registry), cics = this.ciclos(processed);
+    Charts.make("chart-folgas-ciclo", {
+      type:"bar",
+      data:{ labels:cics.map(x=>`${x.label.split(" a ")[0].slice(0,6)}–${x.label.split(" a ")[1]}`),
+        datasets:[{ label:"Folgas", data:cics.map(x=>this.doCiclo(todas, x).length), backgroundColor:cics.map(x=>x.key===this.sel?"#2f6fce":"#b9c4d3") }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, datalabels:{ anchor:"end", align:"top", color:"#4a5568", font:{size:11,weight:"700"}, formatter:v=>v>0?v:"" } }, scales:{ y:{ beginAtZero:true, ticks:{precision:0} } } }
+    });
+  },
+  /* ---- relatório para copiar no WhatsApp / imprimir ---- */
+  abrirRelatorio(processed, registry){
+    const todas = this.todas(processed, registry), cics = this.ciclos(processed);
+    UI.openModal(`<div style="min-width:min(560px,86vw)"><h3 style="margin-top:0">Relatório de Folgas</h3>
+      <p class="small-muted" style="margin-top:0">Escolha o período (dia 21 ao dia 20), copie e cole no WhatsApp ou imprima.</p>
+      <div class="filter-group"><label>Período</label><select id="frel-ciclo">${cics.slice().reverse().map(x=>`<option value="${x.key}" ${x.key===this.sel?'selected':''}>Período ${x.label}</option>`).join("")}</select></div>
+      <textarea id="frel-txt" readonly rows="14" style="width:100%;margin-top:10px;padding:10px;border:1.5px solid var(--gray-200);border-radius:8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;"></textarea>
+      <div class="adm-actions" style="margin-top:10px"><button class="btn btn-outline" id="frel-print">🖨 Imprimir</button><button class="btn btn-primary" id="frel-copy">📋 Copiar para WhatsApp</button></div></div>`);
+    const atual = ()=>{ const c = this.deChave(Number(document.getElementById("frel-ciclo").value)); return { c, lista:this.doCiclo(todas, c) }; };
+    const pintar = ()=>{ const a = atual(); document.getElementById("frel-txt").value = this.texto(a.c, a.lista); };
+    document.getElementById("frel-ciclo").addEventListener("change", pintar); pintar();
+    document.getElementById("frel-copy").addEventListener("click", async ()=>{
+      const ta = document.getElementById("frel-txt"), t = ta.value;
+      try{ await navigator.clipboard.writeText(t); }catch(e){ ta.select(); document.execCommand("copy"); }
+      toast("Relatório copiado. Cole no WhatsApp.");
+    });
+    document.getElementById("frel-print").addEventListener("click", ()=>{
+      const a = atual(), L = this.linhas(a.lista), w = window.open("", "_blank");
+      if(!w){ toast("Permita pop-ups para imprimir.", "error"); return; }
+      w.document.write(`<!doctype html><meta charset="utf-8"><title>Relatório de Folgas</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin:0}p{margin:4px 0 16px;color:#444}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #bbb;padding:6px 10px;text-align:left}th{background:#eee}</style>
+        <h1>Relatório de Folgas</h1><p>Período ${a.c.label} · ${L.length} folga(s)</p>
+        <table><thead><tr><th>Código</th><th>Nome</th><th>Data da Folga</th></tr></thead><tbody>${L.map(f=>`<tr><td>${escapeHtml(f.cod||"-")}</td><td>${escapeHtml(f.nome)}</td><td>${fmtDateBR(f.data)}</td></tr>`).join("")}</tbody></table>`);
+      w.document.close(); w.focus(); setTimeout(()=>w.print(), 300);
+    });
+  }
+};
+
 function renderChamada(){
   const pane = $("#pane-chamada");
   const processed = window.APP_STATE.processed;
@@ -6528,6 +6654,8 @@ function renderChamada(){
         </div>
       </div>
 
+      <div class="panel" style="margin-top:14px;margin-bottom:0;" id="folgas-box"></div>
+
       <!-- 3 tabelas de ranking -->
       <div class="grid-3" style="margin-top:14px;">
         <div class="panel" style="margin-bottom:0;">
@@ -6565,6 +6693,7 @@ function renderChamada(){
   $("#cham-data-ini").addEventListener("change", e=>{ st.dataInicial = e.target.value?new Date(e.target.value+"T00:00:00"):null; renderChamada(); });
   $("#cham-data-fim").addEventListener("change", e=>{ st.dataFinal = e.target.value?new Date(e.target.value+"T00:00:00"):null; renderChamada(); });
   $("#cham-clear").addEventListener("click", ()=>{ Attendance.state = {dataInicial:null,dataFinal:null}; renderChamada(); });
+  Folgas.desenhar(processed, registry);
 
   $("#btn-export-quadroatual-pdf").addEventListener("click", async ()=>{
     const container = buildQuadroAtualReportContainer(quadroAtualRows, scounts, maxDate, registry);

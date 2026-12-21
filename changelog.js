@@ -4,9 +4,14 @@
    Regra: funcionalidade nova = sobe o 2º número (2.7.0 → 2.8.0); correção ou ajuste = sobe o 3º (2.7.0 → 2.7.1);
    mudança grande de estrutura = sobe o 1º número.
    ========================================================================= */
-const APP_VERSAO = "2.44.0";
+const APP_VERSAO = "2.45.0";
 
 const NOTAS_VERSAO = [
+  { v:"2.45.0", data:"2026-12-21", titulo:"Chamada: folgas por período (dia 21 ao 20) e Relatório de Folgas", itens:[
+    "Em Chamada > Histórico de Presença, novo bloco Folgas abaixo do Presença Mês a Mês: total do período, colaboradores com folga, comparação com o período anterior, gráfico de folgas por período, quem mais folgou no período e visão geral de todos os períodos.",
+    "Os períodos seguem o padrão da empresa, do dia 21 ao dia 20 (ex.: 21 Nov a 20 Dez/2026). Ao abrir, mostra o último período já fechado.",
+    "Novo botão Relatório de Folgas: lista Código, Nome e Data da Folga do período escolhido, com botão para copiar e colar no WhatsApp e opção de imprimir."
+  ] },
   { v:"2.44.0", data:"2026-12-18", titulo:"Controle de Coletores: transferência, troca, histórico, foto e exportação", itens:[
     "Nova tabela sem rolagem lateral: todas as colunas cabem na tela. Novas colunas: Senha Remote Desktop, foto do funcionário (em Atribuído a) e Cargo (automático).",
     "Cards novos: Coletores não atribuídos, Inventário vencido com o último dia inventariado e quantos dias se passaram, e Próximo inventário (sempre às sextas-feiras). O gráfico mensal por setor foi removido.",
