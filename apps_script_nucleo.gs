@@ -2178,7 +2178,7 @@ function baseAtualizada(d) {
 
 /* ---------- Chamada (aba QUADRO REP) ---------- */
 
-const ALIAS_Q = { data: ['DATA'], cod: ['CODIGO', 'COD', 'MATRICULA'], nome: ['NOME'], status: ['STATUS'], cargo: ['CARGO'] };
+const ALIAS_Q = { data: ['DATA'], cod: ['CODIGO', 'COD', 'MATRICULA'], nome: ['NOME'], status: ['STATUS'], cargo: ['CARGO'], motivo: ['MOTIVO', 'MOTIVO DA FOLGA'] };
 function infoQuadro() {
   const info = infoAba('QUADRO REP'), c = {};
   Object.keys(ALIAS_Q).forEach(function (k) { c[k] = acharCol(info, ALIAS_Q[k]); });
@@ -2195,7 +2195,8 @@ function chamadaDia(d) {
   const iso = texto(d.data); isoParaData(iso);
   exigirDiaUtil(iso);
   const q = infoQuadro(), dia = {};
-  lerLinhas(q.info).forEach(function (l) { if (chaveData(l[q.c.data]) === iso) dia[soDigitos(l[q.c.cod])] = texto(l[q.c.status]); });
+  const motivos = {};
+  lerLinhas(q.info).forEach(function (l) { if (chaveData(l[q.c.data]) === iso) { const m = soDigitos(l[q.c.cod]); dia[m] = texto(l[q.c.status]); if (q.c.motivo >= 0) motivos[m] = texto(l[q.c.motivo]); } });
   const ativos = funcionariosAtivos();
   const emFerias = {};
   feriasLer(false).forEach(function (f) { if (f.status !== 'CANCELADA' && f.ini <= iso && iso <= f.fim) emFerias[f.mat] = true; });
@@ -2208,7 +2209,7 @@ function chamadaDia(d) {
     });
   } catch (e) { /* sem aba de suspensões: segue sem sugestão */ }
   const itens = ativos.map(function (p) {
-    if (dia[p.mat]) return { mat: p.mat, nome: p.nome, status: dia[p.mat] };
+    if (dia[p.mat]) return { mat: p.mat, nome: p.nome, status: dia[p.mat], motivo: motivos[p.mat] || '' };
     if (suspensos[p.mat]) return { mat: p.mat, nome: p.nome, status: 'SUSPENSÃO', sugerido: true };
     return { mat: p.mat, nome: p.nome, status: emFerias[p.mat] ? 'FÉRIAS' : '', sugerido: !!emFerias[p.mat] };   // férias agendadas já vêm marcadas
   });
@@ -2219,6 +2220,7 @@ function chamadaDia(d) {
 /** Grava (cria ou atualiza) o status de cada matrícula em cada dia. itens = [{data, mat, nome, status}] */
 function gravarChamada(itens) {
   const q = infoQuadro(), c = q.c, sh = q.info.sh;
+  if (c.motivo < 0 && itens.some(function (it) { return texto(it.motivo); })) c.motivo = garantirCol(q.info, ALIAS_Q.motivo, 'MOTIVO');   // coluna criada só quando houver o primeiro motivo
   const linhas = lerLinhas(q.info), indice = {}, cargo = {};
   let cargoCad = {}; try { lerTurnover().pessoas.forEach(function (p) { if (p.cargo && p.mat) cargoCad[soDigitos(p.mat)] = p.cargo; }); } catch (e) { cargoCad = {}; }
   linhas.forEach(function (l, i) {
@@ -2233,10 +2235,17 @@ function gravarChamada(itens) {
     const k = it.data + '|' + mat;
     if (indice[k]) {
       const cel = sh.getRange(indice[k], c.status + 1);
-      if (texto(cel.getValue()) !== st) { cel.setValue(st); atualizadas++; }
+      let mudou = false;
+      if (texto(cel.getValue()) !== st) { cel.setValue(st); mudou = true; }
+      if (c.motivo >= 0) {
+        const cm = sh.getRange(indice[k], c.motivo + 1), novoM = normalizar(st) === 'FOLGA' ? texto(it.motivo) : '';
+        if (texto(cm.getValue()) !== novoM && (novoM || normalizar(st) !== 'FOLGA' || it.motivo !== undefined)) { cm.setValue(novoM); mudou = true; }
+      }
+      if (mudou) atualizadas++;
     } else {
       const l = new Array(q.info.ult).fill('');
       l[c.data] = isoParaData(it.data); l[c.cod] = mat; if (c.nome >= 0) l[c.nome] = texto(it.nome); l[c.status] = st;
+      if (c.motivo >= 0 && normalizar(st) === 'FOLGA') l[c.motivo] = texto(it.motivo);
       if (c.cargo >= 0 && (cargoCad[mat] || cargo[mat])) l[c.cargo] = cargoCad[mat] || cargo[mat];
       novas.push(l); indice[k] = -1; criadas++;
     }
@@ -2253,7 +2262,7 @@ function gravarChamada(itens) {
 function chamadaSalvar(d, s) {
   const iso = texto(d.data); isoParaData(iso);
   exigirDiaUtil(iso);
-  const itens = (Array.isArray(d.itens) ? d.itens : []).map(function (x) { return { data: iso, mat: x.mat, nome: x.nome, status: x.status }; });
+  const itens = (Array.isArray(d.itens) ? d.itens : []).map(function (x) { return { data: iso, mat: x.mat, nome: x.nome, status: x.status, motivo: x.motivo }; });
   if (!itens.some(function (x) { return texto(x.status); })) throw new Error('Marque o status de ao menos um colaborador.');
   const r = gravarChamada(itens);
   registrarLog(s, 'Chamada', iso + ' · ' + r.criadas + ' novas, ' + r.atualizadas + ' atualizadas');
@@ -2275,7 +2284,7 @@ function chamadaLote(d, s) {
     const dt = new Date(ini.getTime() + i * 864e5), iso = Utilities.formatDate(dt, tz, 'yyyy-MM-dd');
     const dow = Number(Utilities.formatDate(dt, tz, 'u')); // 6 = sábado, 7 = domingo
     if (dow >= 6) continue;                                 // chamada é de segunda a sexta
-    mats.forEach(function (m) { itens.push({ data: iso, mat: m, nome: nomes[m] || nomeDaMatricula(m), status: status }); });
+    mats.forEach(function (m) { itens.push({ data: iso, mat: m, nome: nomes[m] || nomeDaMatricula(m), status: status, motivo: texto(d.motivo) }); });
   }
   const r = gravarChamada(itens);
   registrarLog(s, 'Chamada em lote', status + ' · ' + d.ini + ' a ' + d.fim + ' · ' + mats.length + ' colaborador(es)');

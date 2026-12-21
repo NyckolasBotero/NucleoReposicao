@@ -1179,19 +1179,21 @@ const LancUI = {
   /* ================================================================== */
   /* CHAMADA                                                             */
   /* ================================================================== */
+  MOTIVOS_FOLGA: ["Compensação de horas", "Banco de horas", "Escala de folga", "Folga solicitada", "Aniversário", "Folga concedida pela liderança"],
   renderChamada(){ this.abrir("lchamada", this._chamada); },
   _chamada(pane){
     this.ch = { data: this.diaUtilAte(this.hojeISO()), itens: [], jaExiste:false };
     const stat = this.ctx.listas.STATUS_CHAMADA;
     const ativos = (this.ctx.pessoas||[]).filter(p=>p.ativo && p.mat);
     pane.innerHTML = `<div class="panel">
-      ${this.cabecalho("Lançar Chamada", "Grava na aba QUADRO REP. Chamadas são sempre de segunda a sexta. Toque no status de cada colaborador (toque de novo para limpar). Se o dia já tem chamada, os valores existentes aparecem para editar. A equipe é a que está ATIVA na aba TURNOVER.")}
+      ${this.cabecalho("Lançar Chamada", "Grava na aba QUADRO REP. Chamadas são sempre de segunda a sexta. Marque apenas Sim (presente) ou Não para cada colaborador. Ao salvar, o sistema pergunta o motivo de cada Não (folga, atestado, falta etc.). Quem está de férias agendadas já vem marcado, sem precisar fazer nada. Se o dia já tem chamada, os valores existentes aparecem para editar. A equipe é a que está ATIVA na aba TURNOVER.")}
       <div class="adm-form">
         <label>Dia da chamada<input type="date" id="ch-data" value="${this.ch.data}"></label>
       </div>
-      <div style="margin:4px 0 2px"><span class="small-muted" style="font-weight:700">Marcar todos como:</span> <span id="ch-todos-box"></span></div>
+      <div style="margin:4px 0 2px"><span id="ch-todos-box"></span></div>
       ${this.novoItem("STATUS_CHAMADA", "ch-novo-st", "novo status")}
       <select id="ch-novo-st" data-vazio="" data-sem-evento="1" style="display:none"></select>
+      <datalist id="ch-mot-dl">${this.MOTIVOS_FOLGA.map(m=>`<option value="${this.h(m)}">`).join("")}</datalist>
       <div id="ch-info" style="margin:10px 0"></div>
       <div id="ch-tab"></div>
       <div id="ch-msg"></div>
@@ -1202,6 +1204,7 @@ const LancUI = {
       <p class="small-muted" style="margin:0 0 10px">Ex.: um colaborador faltou a semana toda → selecione-o, escolha FALTA e clique em "Últimos 7 dias". Dias que já têm chamada são atualizados; os que não têm são criados.</p>
       <div class="adm-form">
         <label>Status<select id="lt-status" data-vazio="">${this.options(stat, null, "Selecione")}</select></label>
+        <label id="lt-mot-box" style="display:none">Motivo da folga<input type="text" id="lt-motivo" list="ch-mot-dl" placeholder="Ex.: Compensação de horas" autocomplete="off"></label>
         <label>De<input type="date" id="lt-ini" value="${this.diaUtilAte(this.hojeISO())}"></label>
         <label>Até<input type="date" id="lt-fim" value="${this.diaUtilAte(this.hojeISO())}"></label>
       </div>
@@ -1234,14 +1237,17 @@ const LancUI = {
       if(n.includes("FOLGA")) return "#5f7388";
       return "#2f6fce";
     };
-    const chip = (st, ativo, attrs)=>{ const c = corStatus(st);
+    const chip = (st, ativo, attrs, cor)=>{ const c = cor || corStatus(st);
       return `<button type="button" ${attrs} style="border:1.5px solid ${c};background:${ativo ? c : "#fff"};color:${ativo ? "#fff" : c};border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0;min-height:34px">${this.h(st)}</button>`; };
+    const NORM = (t)=> String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+    const ehPres = (t)=>{ const n = NORM(t); return n.includes("PRESENT") || n.includes("TURNO") || n.includes("HRS"); };
+    const ehAuto = (it)=>{ const n = NORM(it.status); return !it.destravado && (n.includes("FERIAS") || (it.sugerido && n.includes("SUSPENS"))); };
     const desenharTodos = ()=>{
-      $$("ch-todos-box").innerHTML = this.ctx.listas.STATUS_CHAMADA.map(st=> chip(st, false, `data-todos="${this.h(st)}"`)).join("");
-      $$("ch-todos-box").querySelectorAll("[data-todos]").forEach(b=> b.addEventListener("click", ()=>{
+      $$("ch-todos-box").innerHTML = chip("✔ Marcar todos como presentes", false, 'id="ch-todos-sim"', "#1a9c62");
+      $$("ch-todos-sim").addEventListener("click", ()=>{
         if(this.ehFimDeSemana(this.ch.data)) return;
-        this.ch.itens.forEach(it=> it.status = b.dataset.todos); desenharTabela();
-      }));
+        this.ch.itens.forEach(it=>{ if(!ehAuto(it) && !ehPres(it.status)){ it.status = "PRESENTE"; it.motivo = ""; } }); desenharTabela();
+      });
     };
 
     const desenharTabela = ()=>{
@@ -1249,19 +1255,65 @@ const LancUI = {
       $$("ch-info").innerHTML = c.jaExiste
         ? `<div class="warn-box" style="margin:0">Já existe chamada para <strong>${this.br(c.data)}</strong>. Você está <strong>editando</strong> — altere o que precisar e salve.${c.fora ? ` (${c.fora} registro(s) do dia são de pessoas que não estão mais ativas e não aparecem aqui.)` : ""}</div>`
         : `<div class="hint-box" style="margin:0">Nenhuma chamada lançada para <strong>${this.br(c.data)}</strong>. Marque o status de cada colaborador.</div>`;
-      const stat = this.ctx.listas.STATUS_CHAMADA;
-      $$("ch-tab").innerHTML = c.itens.length ? `<div class="table-wrap"><table class="adm-table"><thead><tr><th>Matrícula</th><th>Colaborador</th><th>Status (toque para marcar)</th></tr></thead><tbody>
-        ${c.itens.map((it,i)=>`<tr><td>${this.h(it.mat)}</td><td>${this.h(it.nome)}${it.sugerido ? `<div class="small-muted" style="font-size:11px">${it.status==="SUSPENSÃO" ? "⛔ suspensão lançada (Lançar Suspensão)" : "🏖️ férias agendadas"}</div>` : ""}</td>
-          <td style="min-width:260px">${stat.map(st=> chip(st, it.status === st, `data-i="${i}" data-st="${this.h(st)}" class="ch-chip"`)).join("")}</td></tr>`).join("")}</tbody></table></div>`
+      const pend = c.itens.filter(it=> !it.status).length, nao = c.itens.filter(it=> it.status && !ehPres(it.status) && !ehAuto(it)).length;
+      $$("ch-tab").innerHTML = c.itens.length ? `<div class="small-muted" id="ch-cont" style="margin-bottom:6px"></div><div class="table-wrap"><table class="adm-table"><thead><tr><th>Matrícula</th><th>Colaborador</th><th>Presente?</th></tr></thead><tbody>
+        ${c.itens.map((it,i)=>`<tr data-i="${i}">${linhaCh(it,i)}</tr>`).join("")}</tbody></table></div>`
         : `<div class="warn-box">Nenhum colaborador ativo na aba TURNOVER.</div>`;
-      $$("ch-tab").querySelectorAll(".ch-chip").forEach(b=> b.addEventListener("click", ()=>{
-        const it = c.itens[Number(b.dataset.i)]; it.status = it.status === b.dataset.st ? "" : b.dataset.st; it.sugerido = false;
-        // redesenha só a linha para manter a rolagem
-        const linha = b.closest("tr");
-        linha.querySelectorAll(".ch-chip").forEach(x=>{ const ativo = it.status === x.dataset.st, cor = corStatus(x.dataset.st); x.style.background = ativo ? cor : "#fff"; x.style.color = ativo ? "#fff" : cor; });
-        const sug = linha.querySelector(".small-muted"); if(sug) sug.remove();
-      }));
+      atualizarCont();
     };
+    const linhaCh = (it, i)=>{
+      const nome = `<td>${this.h(it.mat)}</td><td>${this.h(it.nome)}</td>`;
+      if(ehAuto(it)){
+        const susp = NORM(it.status).includes("SUSPENS");
+        return `${nome}<td><span class="adm-tag rep">${susp ? "⛔ Suspensão" : "🏖️ Férias"} — automático</span> <button type="button" class="btn btn-outline btn-sm ch-alt" data-i="${i}">alterar</button></td>`;
+      }
+      const sim = !!it.status && ehPres(it.status), nao = !!it.status && !sim;
+      const det = nao ? `<span class="small-muted" style="margin-left:8px">${this.h(it.status)}${it.motivo ? " · " + this.h(it.motivo) : ""}</span>` : (sim && NORM(it.status).includes("TURNO") ? `<span class="small-muted" style="margin-left:8px">${this.h(it.status)}</span>` : "");
+      return `${nome}<td style="min-width:240px">${chip("Sim", sim, `data-i="${i}" data-r="sim" class="ch-resp"`, "#1a9c62")}${chip("Não", nao, `data-i="${i}" data-r="nao" class="ch-resp"`, "#d64545")}${det}</td>`;
+    };
+    const atualizarCont = ()=>{
+      const el = $$("ch-cont"); if(!el) return; const it = this.ch.itens;
+      const n = (f)=> it.filter(f).length;
+      el.innerHTML = `✔ Sim: <strong>${n(x=>x.status && ehPres(x.status))}</strong> · ✖ Não: <strong>${n(x=>x.status && !ehPres(x.status) && !ehAuto(x))}</strong> · 🏖️ Automático: <strong>${n(x=>x.status && ehAuto(x))}</strong> · Sem marcação: <strong>${n(x=>!x.status)}</strong>`;
+    };
+    const ligarTabela = ()=>{
+      $$("ch-tab").addEventListener("click", (e)=>{
+        const b = e.target.closest(".ch-resp, .ch-alt"); if(!b) return;
+        const it = this.ch.itens[Number(b.dataset.i)], tr = b.closest("tr");
+        if(b.classList.contains("ch-alt")){ it.destravado = true; it.sugerido = false; it.status = ""; it.motivo = ""; }
+        else if(b.dataset.r === "sim"){ it.status = ehPres(it.status) ? "" : "PRESENTE"; it.motivo = ""; }
+        else { it.status = (it.status && !ehPres(it.status)) ? "" : "FALTA"; it.motivo = ""; it.naoNovo = !!it.status; }
+        it.sugerido = false;
+        tr.innerHTML = linhaCh(it, Number(b.dataset.i)); atualizarCont();
+      });
+    };
+
+    /** pergunta o motivo de cada "Não" antes de gravar */
+    const perguntarMotivos = (lista)=> new Promise((ok)=>{
+      const motivos = this.ctx.listas.STATUS_CHAMADA.filter(t=> !ehPres(t));
+      const pre = (it)=> (it.naoNovo ? "" : it.status);
+      UI.openModal(`<div id="ch-mot-modal" style="min-width:min(640px,88vw)"><h3 style="margin-top:0">Motivo de cada "Não"</h3>
+        <p class="small-muted" style="margin-top:0">${lista.length} colaborador(es) marcado(s) como Não em <strong>${this.br(this.ch.data)}</strong>. Escolha o motivo de cada um; na folga, informe também o motivo da folga.</p>
+        <div class="table-wrap" style="max-height:52vh;overflow:auto"><table class="adm-table"><thead><tr><th>Colaborador</th><th>Motivo</th></tr></thead><tbody>
+        ${lista.map((it,k)=>`<tr data-k="${k}"><td><strong>${this.h(it.nome)}</strong><div class="small-muted">${this.h(it.mat)}</div></td>
+          <td><select class="chm-st" data-vazio="Selecione"><option value="">Selecione o motivo</option>${motivos.map(m=>`<option value="${this.h(m)}"${pre(it) === m ? " selected" : ""}>${this.h(m)}</option>`).join("")}</select>
+          <input type="text" class="chm-mo" list="ch-mot-dl" placeholder="Motivo da folga (ex.: compensação de horas)" value="${this.h(it.motivo||"")}" style="display:${NORM(pre(it)) === "FOLGA" ? "block" : "none"};margin-top:6px;width:100%;padding:8px 10px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:14px" autocomplete="off"></td></tr>`).join("")}</tbody></table></div>
+        <div id="chm-msg"></div>
+        <div class="adm-actions"><button type="button" class="btn btn-outline" id="chm-cancel">Voltar</button><button type="button" class="btn btn-primary" id="chm-ok">Confirmar e salvar</button></div></div>`);
+      const box = document.getElementById("ch-mot-modal");
+      box.querySelectorAll(".chm-st").forEach(sel=> sel.addEventListener("change", ()=>{ const mo = sel.closest("td").querySelector(".chm-mo"); mo.style.display = NORM(sel.value) === "FOLGA" ? "block" : "none"; if(mo.style.display === "block") mo.focus(); }));
+      document.getElementById("chm-cancel").addEventListener("click", ()=>{ UI.closeModal(); ok(false); });
+      document.getElementById("chm-ok").addEventListener("click", ()=>{
+        const linhas = Array.from(box.querySelectorAll("tbody tr"));
+        for(const tr of linhas){
+          const it = lista[Number(tr.dataset.k)], st = tr.querySelector(".chm-st").value, mo = tr.querySelector(".chm-mo").value.trim();
+          if(!st) return this.aviso("chm-msg", "erro", `Escolha o motivo de <strong>${this.h(it.nome)}</strong>.`);
+          if(NORM(st) === "FOLGA" && !mo) return this.aviso("chm-msg", "erro", `Informe o motivo da folga de <strong>${this.h(it.nome)}</strong>.`);
+        }
+        linhas.forEach(tr=>{ const it = lista[Number(tr.dataset.k)], st = tr.querySelector(".chm-st").value; it.status = st; it.motivo = NORM(st) === "FOLGA" ? tr.querySelector(".chm-mo").value.trim() : ""; it.naoNovo = false; });
+        UI.closeModal(); ok(true);
+      });
+    });
     const carregarDia = async (manterMsg)=>{
       const data = $$("ch-data").value; if(!data) return;
       if(this.ehFimDeSemana(data)){
@@ -1279,11 +1331,15 @@ const LancUI = {
     $$("ch-salvar").addEventListener("click", async ()=>{
       this.aviso("ch-msg", "", "");
       if(this.ehFimDeSemana(this.ch.data)) return this.aviso("ch-msg", "erro", "A chamada é sempre de segunda a sexta. Escolha um dia útil.");
-      const r = await this.enviar($$("ch-salvar"), { acao:"lanc_chamada_salvar", data:this.ch.data, itens:this.ch.itens.map(i=>({ mat:i.mat, nome:i.nome, status:i.status })) });
+      const naos = this.ch.itens.filter(it=> it.status && !ehPres(it.status) && !ehAuto(it));
+      if(naos.length && !(await perguntarMotivos(naos))){ desenharTabela(); return; }
+      desenharTabela();
+      const r = await this.enviar($$("ch-salvar"), { acao:"lanc_chamada_salvar", data:this.ch.data, itens:this.ch.itens.map(i=>({ mat:i.mat, nome:i.nome, status:i.status, motivo:i.motivo||"" })) });
       if(!r || !r.ok) return this.aviso("ch-msg", "erro", this.h((r && r.erro) || "Não foi possível salvar."));
       this.aviso("ch-msg", "ok", `Chamada de ${this.br(this.ch.data)} salva: ${r.criadas} nova(s), ${r.atualizadas} atualizada(s).`);
       toast("Chamada salva."); carregarDia(true);
     });
+    ligarTabela();
 
     // ---- lote ----
     const marcados = ()=> Array.from(pane.querySelectorAll(".lt-ck:checked")).map(c=>c.value);
@@ -1300,6 +1356,7 @@ const LancUI = {
       $$("lt-fim").value = fim; $$("lt-ini").value = this.somaDias(fim, -(Number(b.dataset.ult) - 1)); resumo();
     }));
     ["lt-status","lt-ini","lt-fim"].forEach(id=> $$(id).addEventListener("change", resumo));
+    $$("lt-status").addEventListener("change", ()=>{ $$("lt-mot-box").style.display = NORM($$("lt-status").value) === "FOLGA" ? "" : "none"; });
     pane.querySelectorAll(".lt-ck").forEach(c=> c.addEventListener("change", resumo));
     $$("lt-all").addEventListener("click", ()=>{ pane.querySelectorAll("#lt-lista label").forEach(l=>{ if(l.style.display !== "none") l.querySelector("input").checked = true; }); resumo(); });
     $$("lt-none").addEventListener("click", ()=>{ pane.querySelectorAll(".lt-ck").forEach(c=> c.checked = false); resumo(); });
@@ -1313,7 +1370,9 @@ const LancUI = {
       if(!mats.length) return this.aviso("lt-msg", "erro", "Selecione ao menos um colaborador.");
       if(!status) return this.aviso("lt-msg", "erro", "Escolha o status.");
       if(!$$("lt-ini").value || !$$("lt-fim").value) return this.aviso("lt-msg", "erro", "Informe o período.");
-      const r = await this.enviar($$("lt-aplicar"), { acao:"lanc_chamada_lote", mats, status, ini:$$("lt-ini").value, fim:$$("lt-fim").value, pularDomingo:true });
+      const motivo = NORM(status) === "FOLGA" ? $$("lt-motivo").value.trim() : "";
+      if(NORM(status) === "FOLGA" && !motivo) return this.aviso("lt-msg", "erro", "Informe o motivo da folga.");
+      const r = await this.enviar($$("lt-aplicar"), { acao:"lanc_chamada_lote", mats, status, motivo, ini:$$("lt-ini").value, fim:$$("lt-fim").value, pularDomingo:true });
       if(!r || !r.ok) return this.aviso("lt-msg", "erro", this.h((r && r.erro) || "Não foi possível aplicar."));
       this.aviso("lt-msg", "ok", `Lote aplicado: ${r.criadas} registro(s) criado(s) e ${r.atualizadas} atualizado(s).`);
       toast("Lote aplicado."); carregarDia();

@@ -1430,3 +1430,12 @@ html.tv-modo::-webkit-scrollbar, html.tv-modo body::-webkit-scrollbar{ display:n
 #tv-root.fx-estatico .tv-flow{ display:none; }
 /* ritmo em três colunas: números alinhados mesmo quando não há variação */
 .tv-sc td.var .tv-dl{ font-size:1em; margin:0; } .tv-dl.na{ color:rgba(255,255,255,.35); font-weight:600; }
+
+/* Certificado: lista suspensa de colaboradores (ordem alfabética, busca por código ou nome) */
+.ct-combo{ position:relative; }
+.ct-combo input{ width:100%; }
+.ct-cb-lista{ position:absolute; z-index:60; left:0; right:0; top:calc(100% + 4px); max-height:280px; overflow-y:auto; background:var(--white); border:1.5px solid var(--gray-200); border-radius:10px; box-shadow:0 10px 28px rgba(16,32,64,.18); }
+.ct-cb-lista[hidden]{ display:none; }
+.ct-cb-lista button{ display:block; width:100%; text-align:left; padding:8px 12px; border:0; background:none; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
+.ct-cb-lista button:hover, .ct-cb-lista button.on{ background:var(--blue-light); }
+.ct-cb-vazio{ padding:10px 12px; font-size:13px; color:var(--gray-500); }

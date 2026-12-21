@@ -1323,7 +1323,8 @@ const DataProcessor = {
       return {
         _row: idx, data, codigo, nome,
         codKey: codigo ? normStr(codigo) : (nome ? "NOME::"+normStr(nome) : null),
-        statusRaw, bucket, cargo, cargoRaw
+        statusRaw, bucket, cargo, cargoRaw,
+        motivo: trimStr(getFieldFlexible(r, ["MOTIVO","Motivo","MOTIVO DA FOLGA"]))
       };
     }).filter(r=>r.data && r.codKey);
     out.cargoDisponivel = cargoDisponivel;
@@ -6386,7 +6387,7 @@ const Folgas = {
       if(r.bucket !== "FOLGA" || !r.data) return;
       const k = r.codKey + "|" + r.data.getFullYear() + "-" + r.data.getMonth() + "-" + r.data.getDate();
       if(seen.has(k)) return; seen.add(k);
-      out.push({ codKey:r.codKey, cod:r.codigo || "", nome:(registry.get(r.codKey) || r.nome || ""), data:r.data });
+      out.push({ codKey:r.codKey, cod:r.codigo || "", nome:(registry.get(r.codKey) || r.nome || ""), data:r.data, motivo:r.motivo || "" });
     });
     return out;
   },
@@ -6414,8 +6415,8 @@ const Folgas = {
   linhas(lista){ return lista.slice().sort((a,b)=> a.nome.localeCompare(b.nome) || a.data - b.data); },
   texto(c, lista){
     const L = this.linhas(lista);
-    return [`*Relatório de Folgas*`, `Período ${c.label}`, ``, `Código - Nome - Data da Folga`]
-      .concat(L.map(f=>`${f.cod || "-"} - ${f.nome} - ${fmtDateBR(f.data)}`))
+    return [`*Relatório de Folgas*`, `Período ${c.label}`, ``, `Código - Nome - Data da Folga - Motivo`]
+      .concat(L.map(f=>`${f.cod || "-"} - ${f.nome} - ${fmtDateBR(f.data)} - ${f.motivo || "sem motivo informado"}`))
       .concat([``, `Total: ${L.length} folga(s) · ${new Set(L.map(f=>f.codKey)).size} colaborador(es)`]).join("\n");
   },
   htmlBloco(processed, registry){
@@ -6483,7 +6484,7 @@ const Folgas = {
       if(!w){ toast("Permita pop-ups para imprimir.", "error"); return; }
       w.document.write(`<!doctype html><meta charset="utf-8"><title>Relatório de Folgas</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin:0}p{margin:4px 0 16px;color:#444}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #bbb;padding:6px 10px;text-align:left}th{background:#eee}</style>
         <h1>Relatório de Folgas</h1><p>Período ${a.c.label} · ${L.length} folga(s)</p>
-        <table><thead><tr><th>Código</th><th>Nome</th><th>Data da Folga</th></tr></thead><tbody>${L.map(f=>`<tr><td>${escapeHtml(f.cod||"-")}</td><td>${escapeHtml(f.nome)}</td><td>${fmtDateBR(f.data)}</td></tr>`).join("")}</tbody></table>`);
+        <table><thead><tr><th>Código</th><th>Nome</th><th>Data da Folga</th><th>Motivo</th></tr></thead><tbody>${L.map(f=>`<tr><td>${escapeHtml(f.cod||"-")}</td><td>${escapeHtml(f.nome)}</td><td>${fmtDateBR(f.data)}</td><td>${escapeHtml(f.motivo||"")}</td></tr>`).join("")}</tbody></table>`);
       w.document.close(); w.focus(); setTimeout(()=>w.print(), 300);
     });
   }
